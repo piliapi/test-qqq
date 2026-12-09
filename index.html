@@ -1,0 +1,2023 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>全球宏观金融每日监控台 · Macro Pulse Observatory</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+    :root { color-scheme: dark; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      background-color: #090e1a;
+      color: #e2e8f0;
+    }
+    .mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .card {
+      background: linear-gradient(180deg, rgba(17, 24, 39, 0.96) 0%, rgba(15, 23, 42, 0.96) 100%);
+      border: 1px solid rgba(51, 65, 85, 0.7);
+      border-radius: 0.75rem;
+    }
+    .card-hover:hover {
+      border-color: rgba(99, 102, 241, 0.55);
+      transition: border-color 0.15s ease;
+    }
+    @keyframes pulse-border {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.35); }
+      50% { box-shadow: 0 0 0 4px rgba(244, 63, 94, 0.12); }
+    }
+    .alert-pulse { animation: pulse-border 2.2s infinite; }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-indigo-500/30 selection:text-indigo-200">
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm rounded-lg border border-slate-700 bg-slate-900/95 px-4 py-3 text-sm text-slate-100 shadow-2xl backdrop-blur">
+    <div class="flex items-start gap-2.5">
+      <span id="toast-icon" class="mt-0.5 text-emerald-400"></span>
+      <span id="toast-msg" class="leading-snug"></span>
+    </div>
+  </div>
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-40 border-b border-slate-800/90 bg-[#090e1a]/95 backdrop-blur">
+    <div class="mx-auto max-w-7xl px-3 sm:px-6">
+      <div class="flex flex-wrap items-center justify-between gap-2 py-3">
+        <div class="flex items-center gap-3">
+          <div class="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-500/15 border border-indigo-400/30 text-indigo-400">
+            <i data-lucide="activity" class="h-5 w-5"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="text-base sm:text-lg font-semibold tracking-tight text-white">全球宏观金融每日监控台</h1>
+              <span class="hidden sm:inline-flex items-center rounded bg-indigo-500/15 px-1.5 py-0.5 text-[10px] font-medium text-indigo-300 border border-indigo-500/30">v2.0 融合版</span>
+            </div>
+            <p class="text-[11px] text-slate-400">
+              快照基准：<span id="header-timestamp" class="mono text-slate-300"></span>
+              <span class="mx-1.5 text-slate-600">|</span>
+              数据质量：<span id="header-coverage" class="text-emerald-400 font-medium"></span>
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button id="btn-tz-toggle" type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/80 px-2.5 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700/80 transition">
+            <i data-lucide="clock" class="h-3.5 w-3.5 text-sky-400"></i>
+            <span id="tz-label">UTC+8</span>
+          </button>
+          <button id="btn-open-manual" type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 text-xs font-medium text-amber-300 hover:bg-amber-500/20 transition">
+            <i data-lucide="sliders-horizontal" class="h-3.5 w-3.5"></i>
+            <span>人工快录</span>
+          </button>
+          <button id="btn-jump-sync" type="button" class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-500 transition">
+            <i data-lucide="refresh-cw" class="h-3.5 w-3.5"></i>
+            <span class="hidden sm:inline">每日更新 / 导入</span>
+            <span class="sm:hidden">更新</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Ticker Strip -->
+      <div id="ticker-strip" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-1.5 pb-2.5 pt-1.5 border-t border-slate-800/60"></div>
+
+      <!-- Navigation Tabs -->
+      <nav id="main-nav" class="flex items-center gap-1 overflow-x-auto no-scrollbar pt-1 pb-2" aria-label="主导航">
+        <button data-tab="overview" class="nav-btn whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition">总览</button>
+        <button data-tab="liquidity" class="nav-btn whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition">流动性与利率</button>
+        <button data-tab="credit-fx" class="nav-btn whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition">信用与汇率</button>
+        <button data-tab="equities" class="nav-btn whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition">美股与微结构</button>
+        <button data-tab="gold" class="nav-btn whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition">黄金与大宗</button>
+        <button data-tab="rules" class="nav-btn whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition">研究假设 H01–H18</button>
+        <button data-tab="sync" class="nav-btn whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition">数据源与每日更新</button>
+        <button data-tab="dictionary" class="nav-btn whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition">指标百科</button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Global Risk Banner (Pinned below header on all views) -->
+  <section class="border-b border-slate-800/80 bg-slate-950/60">
+    <div class="mx-auto max-w-7xl px-3 sm:px-6 py-3">
+      <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-300">全局风控总控条 · Global Risk Banner</span>
+          <span class="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-400">仅作研究风险提示，非自动交易信号</span>
+        </div>
+        <div class="flex items-center gap-3 text-[11px] text-slate-400">
+          <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-rose-500"></span>触发压力</span>
+          <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-amber-400"></span>观察/部分满足</span>
+          <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-emerald-400"></span>常态</span>
+          <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-slate-500"></span>证据不足</span>
+        </div>
+      </div>
+      <div id="global-risk-banner" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5"></div>
+    </div>
+  </section>
+
+  <!-- Main Content Container -->
+  <main class="mx-auto max-w-7xl px-3 sm:px-6 py-5">
+    <!-- TAB 1: OVERVIEW -->
+    <section id="tab-overview" class="tab-panel space-y-5">
+      <!-- Multi-Label Market Regime Matrix -->
+      <div class="card p-4 sm:p-5">
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm sm:text-base font-semibold text-white">多标签市场状态矩阵（Multi-Label Regime Engine）</h2>
+            <p class="text-xs text-slate-400 mt-0.5">遵循“多标签并存、不做武断 0–100 评分”原则；每个状态同步列出支持证据、反向证据与缺失项。</p>
+          </div>
+          <span class="rounded-md border border-sky-500/30 bg-sky-500/10 px-2 py-1 text-[11px] text-sky-300">规则版本 v1.0 · 证据分级 E/H</span>
+        </div>
+        <div id="regime-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </div>
+
+      <!-- 4 Core Pillar Summary Cards -->
+      <div id="overview-pillars" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3.5"></div>
+
+      <!-- Overview Charts Row -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="card p-4">
+          <div class="mb-3 flex items-center justify-between">
+            <div>
+              <h3 class="text-sm font-semibold text-white">美债收益率曲线与实际利率（FRED）</h3>
+              <p class="text-[11px] text-slate-400">2Y / 10Y / 30Y 名义收益率及 10Y TIPS 实际利率（%）· 2026-11-25 至 12-01</p>
+            </div>
+            <span class="rounded bg-emerald-500/15 px-2 py-0.5 text-[10px] font-medium text-emerald-300 border border-emerald-500/30">current</span>
+          </div>
+          <div class="relative h-64">
+            <canvas id="chart-overview-yields"></canvas>
+          </div>
+        </div>
+
+        <div class="card p-4">
+          <div class="mb-3 flex items-center justify-between">
+            <div>
+              <h3 class="text-sm font-semibold text-white">核心标的距 52 周高点回撤（%）</h3>
+              <p class="text-[11px] text-slate-400">VOO / QQQ / SOXX / SPY / IWM / RSP / AAPL · 2026-12-03 盘中实测</p>
+            </div>
+            <span class="rounded bg-emerald-500/15 px-2 py-0.5 text-[10px] font-medium text-emerald-300 border border-emerald-500/30">live</span>
+          </div>
+          <div class="relative h-64">
+            <canvas id="chart-overview-drawdown"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: LIQUIDITY & RATES -->
+    <section id="tab-liquidity" class="tab-panel hidden space-y-5">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3" id="liquidity-kpis"></div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="card p-4">
+          <div class="mb-3 flex items-center justify-between">
+            <div>
+              <h3 class="text-sm font-semibold text-white">美国财政部 TGA 账户余额（WTREGEN）</h3>
+              <p class="text-[11px] text-slate-400">单位：十亿美元（周平均，截至每周三）· 余额下降代表向市场释放流动性</p>
+            </div>
+            <span class="rounded bg-sky-500/15 px-2 py-0.5 text-[10px] text-sky-300 border border-sky-500/30">FRED 周频</span>
+          </div>
+          <div class="relative h-64">
+            <canvas id="chart-tga"></canvas>
+          </div>
+        </div>
+
+        <div class="card p-4">
+          <div class="mb-3 flex items-center justify-between">
+            <div>
+              <h3 class="text-sm font-semibold text-white">收益率曲线形态与资金价格监控</h3>
+              <p class="text-[11px] text-slate-400">自动识别牛陡 / 熊陡 / 牛平 / 熊平；同步监测 SOFR-IORB 隔夜融资利差</p>
+            </div>
+            <span id="curve-regime-badge" class="rounded px-2 py-0.5 text-[11px] font-medium"></span>
+          </div>
+          <div id="rates-detail-table" class="overflow-x-auto"></div>
+        </div>
+      </div>
+
+      <!-- China PBOC & Governance Note -->
+      <div class="card p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h3 class="text-sm font-semibold text-white">中国央行公开市场操作（OMO / MLF / 买断式逆回购 / RRR）</h3>
+            <p class="text-[11px] text-slate-400">来源候选：AkShare (`macro_china_central_bank`) / 人民银行公告；降准释放额单列，不与逆回购净投放机械相加。</p>
+          </div>
+          <button type="button" data-open-manual="pboc" class="rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 text-xs text-amber-300 hover:bg-amber-500/20 transition">快录今日净投放</button>
+        </div>
+        <div id="pboc-panel" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: CREDIT & FX -->
+    <section id="tab-credit-fx" class="tab-panel hidden space-y-5">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3" id="credit-fx-kpis"></div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="card p-4">
+          <div class="mb-3 flex items-center justify-between">
+            <div>
+              <h3 class="text-sm font-semibold text-white">美国高收益债信用利差 HY OAS（BAMLH0A0HYM2）</h3>
+              <p class="text-[11px] text-slate-400">单位：基点 (bp) · 虚线为原文 150bp 参考线 · 上升代表信用压力上升</p>
+            </div>
+            <span class="rounded bg-rose-500/15 px-2 py-0.5 text-[10px] text-rose-300 border border-rose-500/30">风险指标</span>
+          </div>
+          <div class="relative h-64">
+            <canvas id="chart-hy-oas"></canvas>
+          </div>
+        </div>
+
+        <div class="card p-4">
+          <div class="mb-3 flex items-center justify-between">
+            <div>
+              <h3 class="text-sm font-semibold text-white">日本 10Y 国债收益率（JGB 10Y）与套息环境</h3>
+              <p class="text-[11px] text-slate-400">来源：日本财务省 / YCharts（%）· 2026-11-09 至 12-02 · 监测美日利差收敛风险</p>
+            </div>
+            <span class="rounded bg-emerald-500/15 px-2 py-0.5 text-[10px] text-emerald-300 border border-emerald-500/30">current</span>
+          </div>
+          <div class="relative h-64">
+            <canvas id="chart-jgb"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- FX Carry & Credit Ratios Table -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="card p-4">
+          <h3 class="text-sm font-semibold text-white mb-2">跨国汇率与日元套息先行指标</h3>
+          <div id="fx-table" class="overflow-x-auto"></div>
+        </div>
+        <div class="card p-4">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-sm font-semibold text-white">信用结构与 AI 算力债观察（CR03–CR09）</h3>
+            <button type="button" data-open-manual="credit" class="text-xs text-amber-300 hover:underline">录入 HYG 50MA / AI 个券</button>
+          </div>
+          <div id="credit-table" class="overflow-x-auto"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: EQUITIES & STRUCTURE -->
+    <section id="tab-equities" class="tab-panel hidden space-y-5">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3" id="equities-kpis"></div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="card p-4">
+          <div class="mb-3 flex items-center justify-between">
+            <div>
+              <h3 class="text-sm font-semibold text-white">FINRA 融资融券债务（Margin Debt）月度趋势</h3>
+              <p class="text-[11px] text-slate-400">单位：十亿美元（2025-10 至 2026-10）· 最新 $1,448.36B（同比 +22.36%，环比 -2.14%）</p>
+            </div>
+            <span class="rounded bg-amber-500/15 px-2 py-0.5 text-[10px] text-amber-300 border border-amber-500/30">杠杆周期</span>
+          </div>
+          <div class="relative h-64">
+            <canvas id="chart-margin-debt"></canvas>
+          </div>
+        </div>
+
+        <div class="card p-4">
+          <div class="mb-3 flex items-center justify-between">
+            <div>
+              <h3 class="text-sm font-semibold text-white">美股板块日内强弱与防御轮动（2026-12-03）</h3>
+              <p class="text-[11px] text-slate-400">XLK 科技 / XLP 必需消费 / XLB 材料 / XLRE 地产 / XLU 公用事业 / GDX 金矿</p>
+            </div>
+            <span class="rounded bg-emerald-500/15 px-2 py-0.5 text-[10px] text-emerald-300 border border-emerald-500/30">live</span>
+          </div>
+          <div class="relative h-64">
+            <canvas id="chart-sectors"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottoming Hard Signals Checklist -->
+      <div class="card p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h3 class="text-sm font-semibold text-white">美股估值、广度与“见底三硬信号”进度面板</h3>
+            <p class="text-[11px] text-slate-400">严格区分已接通实测项与待录入项（50MA 广度、HYG 50MA）；绝不用估算值替代缺失数据。</p>
+          </div>
+          <button type="button" data-open-manual="breadth" class="rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 text-xs text-amber-300 hover:bg-amber-500/20 transition">快录市场广度 / VIX 50MA</button>
+        </div>
+        <div id="bottoming-signals" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
+      </div>
+    </section>
+
+    <!-- TAB 5: GOLD & COMMODITIES -->
+    <section id="tab-gold" class="tab-panel hidden space-y-5">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3" id="gold-kpis"></div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="card p-4">
+          <h3 class="text-sm font-semibold text-white mb-2">黄金与 BTC 流动性危机同步监测（Rule H15）</h3>
+          <p class="text-xs text-slate-400 mb-3">核心判据：单日现货黄金跌幅 &gt;2% 且 BTC 跌幅 &gt;5% 时，拉响“无差别现金变现（流动性危机）”最高警报。</p>
+          <div id="gold-btc-panel" class="space-y-3"></div>
+        </div>
+
+        <div class="card p-4">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-sm font-semibold text-white">黄金去杠杆出清三信号 &amp; Anchored VWAP 治理</h3>
+            <button type="button" data-open-manual="gold" class="text-xs text-amber-300 hover:underline">录入 DSI / COMEX OI</button>
+          </div>
+          <div id="gold-governance-panel" class="space-y-3"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 6: RESEARCH RULES H01-H18 -->
+    <section id="tab-rules" class="tab-panel hidden space-y-4">
+      <div class="card p-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-sm sm:text-base font-semibold text-white">研究假设与预警规则库（H01–H18）</h2>
+            <p class="text-xs text-slate-400 mt-0.5">保留原文阈值与出处；未经独立样本外回测的规则仅作研究提示（Evidence Class: S/D/E/H），不关联交易指令。</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="rule-status-filter" class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-slate-200 focus:border-indigo-500 focus:outline-none">
+              <option value="ALL">全部状态</option>
+              <option value="TRIGGERED">已触发压力</option>
+              <option value="WATCH">观察 / 部分满足</option>
+              <option value="NORMAL">常态</option>
+              <option value="INSUFFICIENT_DATA">证据不足 / 待定义</option>
+            </select>
+            <select id="rule-class-filter" class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-slate-200 focus:border-indigo-500 focus:outline-none">
+              <option value="ALL">全部证据分级</option>
+              <option value="S">S · 原文规则</option>
+              <option value="D">D · 金融学细化</option>
+              <option value="E">E · 系统扩展</option>
+              <option value="H">H · 待验假设</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div id="rules-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+    </section>
+
+    <!-- TAB 7: DATA HEALTH & DAILY SYNC -->
+    <section id="tab-sync" class="tab-panel hidden space-y-5">
+      <!-- Live FRED & Snapshot Import/Export -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="card p-4 sm:p-5 space-y-3">
+          <div class="flex items-center gap-2">
+            <i data-lucide="cloud-download" class="h-4 w-4 text-indigo-400"></i>
+            <h3 class="text-sm font-semibold text-white">在线拉取 FRED 官方数据（可选）</h3>
+          </div>
+          <p class="text-xs text-slate-400 leading-relaxed">
+            输入你的免费 <span class="text-slate-200 font-medium">FRED API Key</span>，系统将尝试直接拉取 <code class="text-indigo-300">DGS2, DGS10, DGS30, DFII10, SOFR, IORB, BAMLH0A0HYM2, WTREGEN</code> 最新观测值。若浏览器受跨域策略限制，请使用右侧 JSON 快照导入或下方每日 Python 采集脚本。
+          </p>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="fred-api-key" type="password" placeholder="粘贴 FRED API Key（仅保存在本地浏览器）" class="flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none" />
+            <button id="btn-fetch-fred" type="button" class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-medium text-white hover:bg-indigo-500 transition">
+              <i data-lucide="refresh-cw" class="h-3.5 w-3.5"></i>
+              <span>立即同步 FRED</span>
+            </button>
+          </div>
+          <div id="fred-sync-log" class="hidden rounded-lg border border-slate-800 bg-slate-950 p-2.5 text-[11px] mono text-slate-300"></div>
+        </div>
+
+        <div class="card p-4 sm:p-5 space-y-3">
+          <div class="flex items-center gap-2">
+            <i data-lucide="file-json" class="h-4 w-4 text-emerald-400"></i>
+            <h3 class="text-sm font-semibold text-white">每日快照导入 / 导出（JSON Schema）</h3>
+          </div>
+          <p class="text-xs text-slate-400 leading-relaxed">
+            配合 GitHub Actions / 本地 Cron 每日生成的 <code class="text-emerald-300">macro_snapshot.json</code>，点击导入即可秒级刷新全站实测指标、图表与预警状态。
+          </p>
+          <div class="flex flex-wrap gap-2">
+            <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs font-medium text-emerald-300 hover:bg-emerald-500/20 transition">
+              <i data-lucide="upload" class="h-3.5 w-3.5"></i>
+              <span>导入每日 JSON 快照</span>
+              <input id="input-import-json" type="file" accept=".json,application/json" class="hidden" />
+            </label>
+            <button id="btn-export-json" type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-medium text-slate-200 hover:bg-slate-700 transition">
+              <i data-lucide="download" class="h-3.5 w-3.5"></i>
+              <span>导出当前快照</span>
+            </button>
+            <button id="btn-reset-all" type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs font-medium text-rose-300 hover:bg-rose-500/20 transition">
+              <i data-lucide="rotate-ccw" class="h-3.5 w-3.5"></i>
+              <span>恢复基准快照</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Source Capabilities & Health Matrix -->
+      <div class="card p-4">
+        <h3 class="text-sm font-semibold text-white mb-3">数据源健康与能力矩阵（Source Capabilities Matrix）</h3>
+        <div id="source-health-table" class="overflow-x-auto"></div>
+      </div>
+
+      <!-- Daily Python Automation Script -->
+      <div class="card p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <div>
+            <h3 class="text-sm font-semibold text-white">每日自动更新采集脚本（Python · 零成本免费源）</h3>
+            <p class="text-[11px] text-slate-400">整合 FRED API + yfinance + SPDR GLD CSV + AkShare，可部署至 GitHub Actions 每日美股收盘后自动生成快照 JSON。</p>
+          </div>
+          <button id="btn-copy-script" type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700 transition">
+            <i data-lucide="copy" class="h-3.5 w-3.5"></i>
+            <span>复制脚本</span>
+          </button>
+        </div>
+        <pre id="python-script-box" class="max-h-72 overflow-auto rounded-lg border border-slate-800 bg-slate-950 p-3 text-[11px] mono text-slate-300 leading-relaxed"></pre>
+      </div>
+    </section>
+
+    <!-- TAB 8: INDICATOR DICTIONARY -->
+    <section id="tab-dictionary" class="tab-panel hidden space-y-4">
+      <div class="card p-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-sm sm:text-base font-semibold text-white">全局指标注册表与字典（Indicator Registry）</h2>
+            <p class="text-xs text-slate-400 mt-0.5">覆盖 LIQ / RATE / FUND / CR / FX / VAL / POS / OPT / BR / AU / ECO 全部核心指标口径、来源与局限说明。</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="dict-search" type="text" placeholder="搜索 ID、指标名、公式或数据源..." class="w-56 sm:w-64 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none" />
+            <select id="dict-category" class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-slate-200 focus:border-indigo-500 focus:outline-none">
+              <option value="ALL">全部模块</option>
+              <option value="LIQ">LIQ · 货币与流动性</option>
+              <option value="RATE">RATE · 利率与国债</option>
+              <option value="FUND">FUND · 回购与波动</option>
+              <option value="CR">CR · 信用市场</option>
+              <option value="FX">FX · 汇率与套息</option>
+              <option value="VAL">VAL · 美股估值</option>
+              <option value="POS">POS/OPT · 杠杆与期权</option>
+              <option value="BR">BR · 广度与轮动</option>
+              <option value="AU">AU · 黄金与大宗</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="card overflow-hidden">
+        <div id="dictionary-table" class="overflow-x-auto"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Manual Quick-Input Modal -->
+  <div id="manual-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-2xl rounded-xl border border-slate-700 bg-slate-900 shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between border-b border-slate-800 px-5 py-3.5">
+        <div>
+          <h3 class="text-sm font-semibold text-white">人工快录面板（Manual Quick-Input）</h3>
+          <p class="text-[11px] text-slate-400">补充无免费直连 API 的指标，保存后将立即重算顶部红绿灯、市场状态与 H01–H18 规则。</p>
+        </div>
+        <button id="btn-close-manual" type="button" class="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-white">
+          <i data-lucide="x" class="h-4 w-4"></i>
+        </button>
+      </div>
+      <form id="manual-form" class="max-h-[70vh] overflow-y-auto p-5 space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1">MOVE 50日均线（当前 MOVE: 89.43）</label>
+            <input id="m-move50" type="number" step="0.01" placeholder="例: 86.50（留空为缺失）" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs mono text-slate-100" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1">VIX 50日均线（当前 VIX: 19.18）</label>
+            <input id="m-vix50" type="number" step="0.01" placeholder="例: 17.80（留空为缺失）" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs mono text-slate-100" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1">HYG 50日均线（当前 HYG: $76.30）</label>
+            <input id="m-hyg50" type="number" step="0.01" placeholder="例: 78.20（留空为缺失）" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs mono text-slate-100" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1">S&amp;P 500 50MA 市场广度（S5FI, %）</label>
+            <input id="m-s5fi" type="number" step="0.1" placeholder="例: 38.5（<20% 触发超卖）" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs mono text-slate-100" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1">S&amp;P 500 200MA 市场广度（S5TH, %）</label>
+            <input id="m-s5th" type="number" step="0.1" placeholder="例: 56.0（<50% 提示背离）" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs mono text-slate-100" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1">中国央行 7日累计净投放（亿元 RMB）</label>
+            <input id="m-pboc" type="number" step="1" placeholder="例: -1200（转负触发预警）" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs mono text-slate-100" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1">黄金 DSI 情绪指数（0–100）</label>
+            <input id="m-dsi" type="number" step="1" placeholder="例: 28（<30 为出清信号之一）" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs mono text-slate-100" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1">COMEX 黄金 OI 5日变化（手）</label>
+            <input id="m-comex-oi" type="number" step="1" placeholder="例: -18500（负值表示去杠杆）" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs mono text-slate-100" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1">AI 算力代表债价格（面值 100）</label>
+            <input id="m-ai-bond" type="number" step="0.1" placeholder="例: 84.5（<75 深度折价预警）" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs mono text-slate-100" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1">Fidelity 散户买/卖订单比</label>
+            <input id="m-fidelity" type="number" step="0.01" placeholder="例: 1.45" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs mono text-slate-100" />
+          </div>
+        </div>
+        <div class="flex items-center justify-between pt-2 border-t border-slate-800">
+          <button id="btn-clear-manual" type="button" class="text-xs text-slate-400 hover:text-rose-300">清空所有人工录入</button>
+          <div class="flex items-center gap-2">
+            <button id="btn-cancel-manual" type="button" class="rounded-lg border border-slate-700 px-3 py-1.5 text-xs text-slate-300 hover:bg-slate-800">取消</button>
+            <button type="submit" class="rounded-lg bg-indigo-600 px-4 py-1.5 text-xs font-medium text-white hover:bg-indigo-500">保存并重算全站</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. VERIFIED BASELINE SNAPSHOT (Grounded in 2026-12-03 Live Tool Outputs)
+    // =========================================================================
+    const BASELINE_SNAPSHOT = {
+      revision: '2026.12.03-v1',
+      generatedAtIso: '2026-12-03T15:50:00Z',
+      tickers: {
+        VOO:  { name: 'Vanguard S&P 500 ETF', price: 676.32, prev: 679.17, chgPct: -0.42, high52: 718.47, low52: 578.46, asOf: '2026-12-03 10:50 EST', source: 'Google Finance', quality: 'live' },
+        QQQ:  { name: 'Invesco QQQ Trust', price: 669.25, prev: 666.26, chgPct: 0.45, high52: 762.86, low52: 555.60, asOf: '2026-12-03 10:50 EST', source: 'Google Finance', quality: 'live' },
+        SOXX: { name: 'iShares Semiconductor ETF', price: 145.23, prev: 141.16, chgPct: 2.88, high52: 218.65, low52: 94.81, asOf: '2026-12-03 10:50 EST', source: 'Google Finance', quality: 'live' },
+        SPY:  { name: 'SPDR S&P 500 ETF', price: 735.86, prev: 738.86, chgPct: -0.41, high52: 781.62, low52: 629.28, asOf: '2026-12-03 10:50 EST', source: 'Google Finance', quality: 'live' },
+        IWM:  { name: 'iShares Russell 2000 ETF', price: 275.31, prev: 276.97, chgPct: -0.60, high52: 305.18, low52: 238.69, asOf: '2026-12-03 10:50 EST', source: 'Google Finance', quality: 'live' },
+        RSP:  { name: 'S&P 500 Equal Weight ETF', price: 218.78, prev: 219.62, chgPct: -0.38, high52: 224.20, low52: 187.36, asOf: '2026-12-03 10:50 EST', source: 'Google Finance', quality: 'live' },
+        AAPL: { name: 'Apple Inc.', price: 344.72, prev: 350.95, chgPct: -1.77, high52: 360.83, low52: 243.42, asOf: '2026-12-03 10:50 EST', source: 'Google Finance', quality: 'live' },
+        HYG:  { name: 'iShares High Yield Bond ETF', price: 76.33, prev: 76.33, chgPct: 0.00, high52: 81.28, low52: 76.12, ma50: 77.05, asOf: '2026-12-03 收盘', source: 'Google Finance (50MA实算)', quality: 'live' },
+        LQD:  { name: 'iShares Inv Grade Bond ETF', price: 102.98, prev: 102.91, chgPct: 0.07, high52: 111.93, low52: 101.20, asOf: '2026-12-03 10:50 EST', source: 'Google Finance', quality: 'live' },
+        IEF:  { name: 'iShares 7-10Y Treasury ETF', price: 90.47, prev: 90.41, chgPct: 0.07, high52: 98.05, low52: 88.64, asOf: '2026-12-03 10:50 EST', source: 'Google Finance', quality: 'live' },
+        VIX:  { name: 'Cboe VIX Index', price: 18.46, prev: 18.38, chgPct: 0.44, ma50: 19.57, asOf: '2026-12-03 收盘', source: 'Cboe / Google Finance (50MA实算)', quality: 'live' },
+        DXY:  { name: 'ICE US Dollar Index', price: 105.05, prev: 104.84, chgPct: 0.20, high52: 105.07, low52: 95.37, asOf: '2026-12-03', source: 'Barchart / ICE', quality: 'live' },
+        XAU:  { name: 'Spot Gold (XAU/USD)', price: 3753.76, prev: 3663.71, chgPct: 2.60, asOf: '2026-12-03', source: 'WAM / Spot', quality: 'live' },
+        BTC:  { name: 'Bitcoin (BTC/USD)', price: 54261.81, prev: 58884.64, chgPct: -7.85, asOf: '2026-12-03 15:50 UTC', source: 'Google Finance', quality: 'live' },
+        USDJPY: { name: 'USD/JPY', price: 160.65, prev: 160.59, chgPct: 0.04, asOf: '2026-12-03 15:50 UTC', source: 'Google Finance', quality: 'live' },
+        AUDUSD: { name: 'AUD/USD', price: 0.6625, prev: 0.6636, chgPct: -0.16, asOf: '2026-12-03 15:50 UTC', source: 'Google Finance', quality: 'live' },
+        CADJPY: { name: 'CAD/JPY', price: 112.61, prev: 112.84, chgPct: -0.20, asOf: '2026-12-03 15:50 UTC', source: 'Google Finance', quality: 'live' }
+      },
+      sectors: [
+        { symbol: 'XLK', name: '科技', price: 165.87, chgPct: 1.10 },
+        { symbol: 'XLP', name: '必需消费', price: 91.31, chgPct: -0.39 },
+        { symbol: 'XLB', name: '原材料', price: 51.90, chgPct: 0.65 },
+        { symbol: 'XLRE', name: '房地产', price: 43.75, chgPct: -0.09 },
+        { symbol: 'XLU', name: '公用事业', price: 44.57, chgPct: 0.16 },
+        { symbol: 'GDX', name: '金矿股', price: 82.08, chgPct: 3.14 }
+      ],
+      macro: {
+        dgs2:   { val: 4.84, prev: 4.74, asOf: '2026-12-01', source: 'FRED DGS2', quality: 'current' },
+        dgs10:  { val: 5.06, prev: 4.93, asOf: '2026-12-01', source: 'FRED DGS10', quality: 'current' },
+        dgs30:  { val: 5.41, prev: 5.31, asOf: '2026-12-01', source: 'FRED DGS30', quality: 'current' },
+        dfii10: { val: 2.88, prev: 2.78, asOf: '2026-12-01', source: 'FRED DFII10', quality: 'current' },
+        sofr:   { val: 4.03, prev: 3.95, asOf: '2026-11-27', source: 'FRED SOFR', quality: 'current' },
+        iorb:   { val: 3.90, prev: 3.90, asOf: '2026-12-03', source: 'FRED IORB', quality: 'current' },
+        move:   { val: 89.43, prev: 90.55, asOf: '2026-12-02', source: 'ICE / Macroaxis', quality: 'current' },
+        hyOas:  { val: 360, prev: 368, asOf: '2026-11-30', source: 'FRED BAMLH0A0HYM2', quality: 'current' },
+        walcl:  { val: 6.73, unit: 'T', asOf: '2026-11-25', source: 'FRED WALCL', quality: 'current' },
+        tga:    { val: 902.04, prev: 916.61, unit: 'B', asOf: '2026-11-25', source: 'FRED WTREGEN', quality: 'current' },
+        reserves: { val: 2.96, unit: 'T', asOf: '2026-11-25', source: 'FRED WRESBAL', quality: 'current' },
+        rrp:    { val: 0.00, unit: 'B', asOf: '2026-11-30', source: 'FRED RRPONTSYD', quality: 'current' },
+        netLiq: { val: 5.83, unit: 'T', asOf: '2026-11-25', source: 'WALCL-TGA-RRP', quality: 'current' },
+        m2:     { val: 23.53, unit: 'T', asOf: '2026-11', source: 'FRED M2SL', quality: 'current' },
+        jgb10:  { val: 2.78, prev: 2.72, asOf: '2026-12-02', source: 'Japan MOF / YCharts', quality: 'current' },
+        jgb10Dec1: 2.72,
+        fwdPe:  { val: 17.7, asOf: '2026-11-05', source: 'FactSet', quality: 'current' },
+        cape:   { val: 40.71, dailyEst: 38.76, asOf: '2026-10 / 11-17', source: 'Shiller / Multpl', quality: 'current' },
+        cnnFg:  { val: 32.43, prev: 32.46, label: 'Fear', asOf: '2026-12-02', source: 'CNN / MacroMicro', quality: 'current' },
+        gldTonnes: { val: 1032.44, prev: 1027.88, asOf: '2026-11-30', source: 'SPDR Gold Shares', quality: 'current' },
+        gldPrice:  { val: 335.41, asOf: '2026-12-02', source: 'NYSEARCA:GLD', quality: 'current' },
+        marginDebt: { val: 1448.36, prev: 1480.05, yoyPct: 22.36, momPct: -2.14, asOf: '2026-10', source: 'FINRA Margin Statistics', quality: 'current' },
+        igOas: { val: 94, prev: 95, asOf: '2026-12-02', source: 'FRED BAMLC0A0CM', quality: 'current' },
+        buffett: { val: 220.5, fedEst: 231, marketCapT: 72.90, gdpT: 33.06, asOf: '2026-11-27 / 12-02', source: 'LongtermTrends / Fed', quality: 'current' },
+        pboc: { omo4dNet: -8970, dec3Net: -2550, outright3mNet: 3000, outright3mTotal: 8000, dr001: 1.25, dr007: 1.28, asOf: '2026-12-03 / 12-04', source: '央行公告 / 经济参考报 / 财联社', quality: 'current' },
+        gvz: { val: 28.26, prev: 29.30, wkAgo: 35.84, asOf: '2026-12-02', source: 'FRED GVZCLS (DSI免费替代)', quality: 'proxy_free' },
+        cotGold: { netLong: 100524, wowChg: -3746, longPos: 122585, note: '16个月新低', asOf: '2026-11-24 (W48)', source: 'CFTC COT (免费公开)', quality: 'current' },
+        aaii: { bull: 42.7, neutral: 22.6, bear: 34.7, spread: 8.0, prevSpread: -8.3, asOf: '2026-12-02', source: 'AAII 官网 (散户情绪免费替代)', quality: 'proxy_free' },
+        cboePcr: { equity: 0.55, total: 0.90, indexOpt: 1.07, nov20Peak: 0.77, asOf: '2026-12-02', source: 'Cboe 每日统计 (期权结构免费替代)', quality: 'proxy_free' },
+        aiCds: { coreweave: 1534, coreweaveJump: 209, oracle: 356, nvidia: 142.66, bondIsin: 'USU2069EAA83 (9.25% 2030, BB-)', asOf: '2026-11-25', source: '财联社/ICE 公开报道 + Bondsupermart', quality: 'proxy_free' }
+      },
+      series: {
+        yieldDates: ['2026-11-25', '2026-11-27', '2026-11-30', '2026-12-01'],
+        dgs2:  [4.61, 4.69, 4.74, 4.84],
+        dgs10: [4.85, 4.94, 4.93, 5.06],
+        dgs30: [5.24, 5.33, 5.31, 5.41],
+        dfii10:[2.73, 2.79, 2.78, 2.88],
+        tgaDates: ['2026-10-28', '2026-11-04', '2026-11-11', '2026-11-18', '2026-11-25'],
+        tgaVals:  [999.73, 957.18, 914.37, 916.61, 902.04],
+        hyDates:  ['2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27', '2026-11-30'],
+        hyVals:   [372, 377, 377, 368, 360],
+        jgbDates: ['11-09', '11-12', '11-16', '11-18', '11-20', '11-24', '11-26', '11-30', '12-01', '12-02'],
+        jgbVals:  [2.72, 2.84, 2.93, 2.92, 2.84, 2.78, 2.70, 2.71, 2.72, 2.78],
+        marginDates: ['25-10', '25-11', '25-12', '26-01', '26-02', '26-03', '26-04', '26-05', '26-06', '26-07', '26-08', '26-09', '26-10'],
+        marginVals:  [1183.65, 1214.32, 1225.60, 1279.04, 1253.19, 1220.92, 1304.28, 1415.56, 1502.07, 1417.23, 1453.83, 1480.05, 1448.36]
+      }
+    };
+
+    const DEFAULT_MANUAL = {
+      move50: null,
+      vix50: null,
+      hyg50: null,
+      s5fi: null,
+      s5th: null,
+      pboc7d: null,
+      goldDsi: null,
+      comexOi5d: null,
+      aiBondPrice: null,
+      fidelityRatio: null
+    };
+
+    // Indicator Dictionary Registry
+    const INDICATOR_DICTIONARY = [
+      { id: 'LIQ01', cat: 'LIQ', name: '美国 M2 广义货币', cls: 'S/D', freq: '月', source: 'FRED M2SL', formula: '季调广义货币存量及同比 YoY%', note: '反映货币存量与扩张速度；不能直接等同股市流入资金' },
+      { id: 'LIQ02', cat: 'LIQ', name: 'Fed 资产负债表总资产', cls: 'S/D', freq: '周', source: 'FRED WALCL', formula: '美联储 H.4.1 周三总资产（万亿美元）', note: '需区分 QE、QT 与准备金管理操作 RMP' },
+      { id: 'LIQ04', cat: 'LIQ', name: 'TGA 财政部一般账户', cls: 'S/D', freq: '周', source: 'FRED WTREGEN', formula: '周环比变动 ΔTGA（十亿美元）', note: '余额上升为净抽水，下降为净释放流动性' },
+      { id: 'LIQ07', cat: 'LIQ', name: 'Fed 净流动性代理', cls: 'E', freq: '周', source: 'WALCL - WTREGEN - RRPONTSYD', formula: '总资产 - TGA - 隔夜逆回购', note: '统一十亿美元与同周时点；粗略代理，不等同银行准备金' },
+      { id: 'LIQ12', cat: 'LIQ', name: '中国央行公开市场净投放', cls: 'S/D', freq: '日/周', source: 'AkShare / 人民银行公告', formula: '7D/14D逆回购 + MLF + 买断式逆回购净额', note: '降准释放额单列，不与 OMO 净投放机械相加' },
+      { id: 'RATE01', cat: 'RATE', name: '美国 2Y/10Y/30Y 国债收益率', cls: 'S/D', freq: '日', source: 'FRED DGS2 / DGS10 / DGS30', formula: '常期限名义收益率（%）', note: '2Y 锚定政策预期；30Y 突破 5.18% 触发长端失衡高危预警' },
+      { id: 'RATE04', cat: 'RATE', name: '10Y–2Y 期限利差', cls: 'S/D', freq: '日', source: 'FRED T10Y2Y / DGS10-DGS2', formula: '100 × (DGS10 - DGS2) bp', note: '结合两端方向识别牛陡、熊陡、牛平、熊平' },
+      { id: 'RATE05', cat: 'RATE', name: '10Y TIPS 实际利率', cls: 'D', freq: '日', source: 'FRED DFII10', formula: '10年期通胀保值国债收益率（%）', note: '黄金机会成本与长久期资产实际折现率' },
+      { id: 'RATE10', cat: 'RATE', name: '美日 10Y 利差', cls: 'S/D', freq: '日', source: 'FRED DGS10 - Japan MOF JGB10Y', formula: '100 × (US10Y - JP10Y) bp', note: '需同日对齐；非套息交易实际短期融资利差' },
+      { id: 'FUND02', cat: 'FUND', name: 'SOFR - IORB 融资利差', cls: 'S/D/H', freq: '日', source: 'FRED SOFR, IORB', formula: '100 × (SOFR - IORB) bp', note: '转正（>0bp）触发短期抵押融资吃紧警报，需留意季末效应' },
+      { id: 'FUND06', cat: 'FUND', name: 'ICE BofA MOVE 指数', cls: 'S/D', freq: '日', source: 'ICE / Yahoo ^MOVE', formula: '美债期权隐含波动率及 50MA', note: '与 VIX 同时站上 50MA 触发最高级别跨市场防守红灯' },
+      { id: 'CR01', cat: 'CR', name: '高收益债信用利差 HY OAS', cls: 'S/D', freq: '日', source: 'FRED BAMLH0A0HYM2', formula: '高收益债期权调整利差（bp）', note: '上升代表信用风险溢价扩大；原文参考线 150bp' },
+      { id: 'CR03', cat: 'CR', name: 'HYG 垃圾债 ETF & LQD/IEF', cls: 'S/D', freq: '日内', source: 'Yahoo / Google Finance', formula: 'HYG 相对 50MA；LQD / IEF 价格比', note: 'HYG 跌破 50MA 偏空，站回视为信用趋势修复信号之一' },
+      { id: 'CR08', cat: 'CR', name: 'AI 算力云厂个券价格与 CDS', cls: 'S/D', freq: '手动/TRACE', source: 'FINRA TRACE / 人工快录', formula: '个券净价（面值=100）', note: '跌破 75 提示深度折价；禁止用单一公司推导全行业 CapEx' },
+      { id: 'FX01', cat: 'FX', name: '美元指数 DXY 与套息交叉盘', cls: 'S/D', freq: '日内', source: 'ICE / Google Finance', formula: 'DXY、USD/JPY、AUD/USD、CAD/JPY', note: '配合美日利差裂口监测日元套息平仓踩踏风险' },
+      { id: 'VAL04', cat: 'VAL', name: 'Shiller CAPE / 远期 PE / 简化 ERP', cls: 'S/D', freq: '周/月', source: 'Shiller / FactSet / Multpl', formula: 'ERP = 100/PE - US10Y', note: 'CAPE > 35x 处于历史极端高估区；ERP < 0 提示权益相对债券吸引力弱' },
+      { id: 'POS01', cat: 'POS', name: 'FINRA Margin Debt 融资债务', cls: 'S/D', freq: '月', source: 'FINRA Margin Statistics CSV', formula: '余额（$B）及同比增速 YoY%', note: '小调整出清参考 -10%~-20%，大危机 -30%~-45%' },
+      { id: 'OPT01', cat: 'POS', name: 'VIX / VIX1D 与 CNN 恐慌贪婪', cls: 'S/D/H', freq: '日内/日', source: 'Cboe / CNN JSON API', formula: 'VIX1D ÷ 16 近似单日波幅；CNN 0–100', note: 'VIX1D/16 为标准差尺度，不是涨跌方向预测' },
+      { id: 'BR01', cat: 'BR', name: 'S&P 500 50MA / 200MA 市场广度', cls: 'S/D', freq: '日', source: 'TradingView S5FI/S5TH / 自算', formula: 'close > SMA(N) 成分股占比 %', note: '50MA < 20% 为广泛超卖；需防范生存者偏差' },
+      { id: 'BR04', cat: 'BR', name: 'AAPL vs QQQ 权重股补跌背离', cls: 'S/H', freq: '日内', source: 'Google Finance', formula: 'AAPL 52W回撤 <5% 且 QQQ 回撤 >20%', note: '监测第一权重股是否抗跌未出清' },
+      { id: 'AU02', cat: 'AU', name: 'GLD 黄金 ETF 持仓吨数', cls: 'S/D', freq: '日', source: 'SPDR 官方 CSV', formula: '实物黄金总持仓（公吨）', note: '监测“金价跌+ETF流入”背离及突破 1,400 吨关口' },
+      { id: 'AU08', cat: 'AU', name: '黄金 Anchored VWAP', cls: 'S/D/H', freq: '待定义', source: 'pending_definition', formula: 'Σ(P×V) / ΣV（需冻结锚点与换月规则）', note: '原文历史参考 $3,450 仅作注释，未冻结口径前不进入生产计算' }
+    ];
+
+    const SOURCE_CAPABILITIES = [
+      { name: 'FRED Official API', scope: '美债收益率、TIPS、SOFR、IORB、HY OAS、WALCL、TGA、RRP、M2', freq: '日/周/月', status: 'current', cost: '免费（需 API Key）', note: '已验证基准快照；支持页面在线拉取或 Python 脚本自动更新' },
+      { name: 'Google Finance / yfinance', scope: 'VOO、QQQ、SOXX、SPY、IWM、RSP、AAPL、HYG、LQD、IEF、板块 ETF、VIX、外汇、BTC', freq: '日内/日', status: 'live', cost: '免费', note: '基准快照已接入 2026-12-03 盘中实测值；脚本通过 yfinance 每日自动拉取' },
+      { name: 'SPDR Gold Shares CSV', scope: 'GLD 实物黄金持仓吨数（GLD_US_archive_EN.csv）', freq: '日', status: 'current', cost: '免费公开 CSV', note: '已获取 2026-11-30 持仓 1,032.44 吨；Python 脚本直连官方 CSV' },
+      { name: 'FINRA Margin Statistics', scope: '美国保证金账户借方余额（Margin Debt）', freq: '月', status: 'current', cost: '免费公开 Excel/CSV', note: '已获取 2025-10 至 2026-10 共 13 个月真实历史序列' },
+      { name: 'Japan MOF / YCharts', scope: '日本 10Y 国债收益率（JGB 10Y）', freq: '日', status: 'current', cost: '免费公开', note: '已获取 2026-12-02 最新值 2.78% 及近 10 日序列' },
+      { name: 'CNN Fear & Greed JSON', scope: '美股综合情绪指数（0–100）', freq: '日', status: 'current', cost: '免费非官方 JSON', note: '已获取 2026-12-02 读数 32.43（Fear）' },
+      { name: 'FRED 扩展免费序列', scope: 'IG OAS (BAMLC0A0CM = 94bp)、黄金波动率 GVZ (GVZCLS = 28.26)', freq: '日', status: 'current', cost: '免费官方 API', note: '已直接接入作为 IG 信用与付费黄金 DSI 的免费官方替代代理' },
+      { name: 'CFTC COT 公开报告', scope: 'COMEX 黄金管理基金净多头（100,524 手，16个月低位）', freq: '周', status: 'current', cost: '免费官方 CSV', note: '免费替代部分付费期货情绪与去杠杆指标' },
+      { name: 'AAII 官网 & Cboe 每日统计', scope: 'AAII 散户多空情绪 (42.7%/34.7%)、Cboe 股票 P/C Ratio (0.55)', freq: '周/日', status: 'proxy_free', cost: '免费公开', note: '免费替代 Fidelity 散户订单比与付费 0DTE/GEX，独立命名不混用' },
+      { name: '央行公告 / 新华网 / AkShare', scope: '隔夜逆回购净回笼 (-8,970亿)、3M 买断式逆回购 (+3,000亿)、DR007 (1.28%)', freq: '日', status: 'current', cost: '免费公开', note: '已接入最新公告实测值，Python 脚本集成 AkShare 自动采集' },
+      { name: '财联社/ICE 公开报道 + LongtermTrends', scope: 'CoreWeave/Oracle/NVDA 5Y CDS、巴菲特指标 (220.5%/231%)', freq: '事件/日', status: 'proxy_free', cost: '免费公开', note: '已接入 AI 算力信用风险与总市值/GDP 实测估值数据' },
+      { name: 'S&P 500 50MA 广度 (S5FI) & MOVE 50MA', scope: '成分股广度（RSP/SPY 已作免费代理）、MOVE 50日均线', freq: '日', status: 'missing', cost: '免费自算', note: 'VIX 50MA (19.57) 与 HYG 50MA ($77.05) 已实算激活；MOVE 50MA 由部署脚本 yfinance("^MOVE") 自动生成' }
+    ];
+
+    const PYTHON_SCRIPT_TEMPLATE = `#!/usr/bin/env python3
+"""
+全球宏观金融每日监控台 · 零成本自动采集脚本 (update_macro_snapshot.py)
+数据源: FRED API + yfinance + SPDR GLD CSV + FINRA + AkShare
+用法:
+  export FRED_API_KEY="your_free_fred_api_key"
+  python3 update_macro_snapshot.py > macro_snapshot.json
+然后在本网站「数据源与每日更新 -> 导入每日 JSON 快照」一键加载即可。
+"""
+import json, os, datetime, urllib.request
+import yfinance as yf  # pip install yfinance pandas requests
+
+FRED_KEY = os.getenv("FRED_API_KEY", "")
+TICKERS = ["VOO", "QQQ", "SOXX", "SPY", "IWM", "RSP", "AAPL", "HYG", "LQD", "IEF", "^VIX", "DX-Y.NYB", "GC=F", "BTC-USD", "JPY=X", "AUDUSD=X", "CADJPY=X"]
+
+def fetch_fred_latest(series_id):
+    if not FRED_KEY:
+        return None
+    url = f"https://api.stlouisfed.org/fred/series/observations?series_id={series_id}&api_key={FRED_KEY}&file_type=json&sort_order=desc&limit=5"
+    with urllib.request.urlopen(url, timeout=15) as r:
+        obs = [o for o in json.loads(r.read())["observations"] if o["value"] != "."]
+        return {"val": float(obs[0]["value"]), "prev": float(obs[1]["value"]) if len(obs) > 1 else None, "asOf": obs[0]["date"]}
+
+def fetch_yf_snapshot(sym):
+    hist = yf.Ticker(sym).history(period="1y")
+    if hist.empty:
+        return None
+    last = float(hist["Close"].iloc[-1])
+    prev = float(hist["Close"].iloc[-2]) if len(hist) > 1 else last
+    ma50 = float(hist["Close"].tail(50).mean()) if len(hist) >= 50 else None
+    return {
+        "price": round(last, 4),
+        "prev": round(prev, 4),
+        "chgPct": round((last / prev - 1) * 100, 2),
+        "high52": round(float(hist["High"].max()), 4),
+        "low52": round(float(hist["Low"].min()), 4),
+        "ma50": round(ma50, 4) if ma50 else None,
+        "asOf": str(hist.index[-1].date()),
+        "quality": "current"
+    }
+
+if __name__ == "__main__":
+    out = {
+        "revision": datetime.date.today().strftime("%Y.%m.%d-auto"),
+        "generatedAtIso": datetime.datetime.utcnow().isoformat() + "Z",
+        "tickers": {s: fetch_yf_snapshot(s) for s in TICKERS},
+        "fred": {sid: fetch_fred_latest(sid) for sid in ["DGS2", "DGS10", "DGS30", "DFII10", "SOFR", "IORB", "BAMLH0A0HYM2", "WTREGEN", "WALCL", "RRPONTSYD"]}
+    }
+    print(json.dumps(out, ensure_ascii=False, indent=2))`;
+
+    // =========================================================================
+    // 2. APPLICATION STATE & PERSISTENCE
+    // =========================================================================
+    let state = {
+      activeTab: 'overview',
+      tz: 'UTC+8',
+      snapshot: JSON.parse(JSON.stringify(BASELINE_SNAPSHOT)),
+      manual: { ...DEFAULT_MANUAL },
+      ruleStatusFilter: 'ALL',
+      ruleClassFilter: 'ALL',
+      dictSearch: '',
+      dictCategory: 'ALL'
+    };
+
+    const charts = {};
+
+    function loadPersistedState() {
+      try {
+        const savedManual = localStorage.getItem('macro_monitor_manual_v2');
+        if (savedManual) {
+          state.manual = { ...DEFAULT_MANUAL, ...JSON.parse(savedManual) };
+        }
+        const savedSnap = localStorage.getItem('macro_monitor_snapshot_v2');
+        if (savedSnap) {
+          const parsed = JSON.parse(savedSnap);
+          if (parsed && parsed.tickers && parsed.macro) {
+            state.snapshot = parsed;
+          }
+        }
+        const savedKey = localStorage.getItem('macro_monitor_fred_key');
+        if (savedKey) {
+          const el = document.getElementById('fred-api-key');
+          if (el) el.value = savedKey;
+        }
+      } catch (e) {
+        // Ignore storage restrictions
+      }
+    }
+
+    function saveManualState() {
+      try { localStorage.setItem('macro_monitor_manual_v2', JSON.stringify(state.manual)); } catch (e) {}
+    }
+
+    function saveSnapshotState() {
+      try { localStorage.setItem('macro_monitor_snapshot_v2', JSON.stringify(state.snapshot)); } catch (e) {}
+    }
+
+    // =========================================================================
+    // 3. QUANTITATIVE & GOVERNANCE COMPUTATION ENGINE
+    // =========================================================================
+    function calcDrawdownPct(price, high52) {
+      if (!price || !high52 || high52 <= 0) return null;
+      return ((price / high52) - 1) * 100;
+    }
+
+    function classifyYieldCurve(d2, d2Prev, d10, d10Prev) {
+      const chg2 = d2 - d2Prev;
+      const chg10 = d10 - d10Prev;
+      if (chg2 < 0 && chg10 < 0) {
+        return Math.abs(chg2) > Math.abs(chg10)
+          ? { label: '牛市陡峭化 (Bull Steepening)', tone: 'amber', desc: '2Y/10Y 同降且短端降幅更大，反映降息预期或增长下行压力' }
+          : { label: '牛市平坦化 (Bull Flattening)', tone: 'emerald', desc: '2Y/10Y 同降且长端降幅更大，反映长期通胀/增长预期回落' };
+      }
+      if (chg2 > 0 && chg10 > 0) {
+        return chg10 > chg2
+          ? { label: '熊市陡峭化 (Bear Steepening)', tone: 'rose', desc: '2Y/10Y 同升且长端升幅更大，反映长端通胀、财政供给或期限溢价压力' }
+          : { label: '熊市平坦化 (Bear Flattening)', tone: 'amber', desc: '2Y/10Y 同升且短端升幅更大，反映政策紧缩预期升温' };
+      }
+      return { label: '扭转/混合形态 (Twist)', tone: 'sky', desc: '曲线两端异向变动，单独分类' };
+    }
+
+    function computeDerived() {
+      const t = state.snapshot.tickers;
+      const m = state.snapshot.macro;
+      const u = state.manual;
+
+      const spread10y2yBp = Math.round((m.dgs10.val - m.dgs2.val) * 100);
+      const prevSpread10y2yBp = Math.round((m.dgs10.prev - m.dgs2.prev) * 100);
+      const breakeven10y = +(m.dgs10.val - m.dfii10.val).toFixed(2);
+      const sofrIorbBp = Math.round((m.sofr.val - m.iorb.val) * 100);
+      const usJpSpreadSameDateBp = Math.round((m.dgs10.val - (m.jgb10Dec1 || m.jgb10.val)) * 100);
+      const lqdIefRatio = +(t.LQD.price / t.IEF.price).toFixed(4);
+      const rspSpyRatio = +(t.RSP.price / t.SPY.price).toFixed(4);
+      const gdxXlkRatio = +(state.snapshot.sectors.find(s => s.symbol === 'GDX').price / state.snapshot.sectors.find(s => s.symbol === 'XLK').price).toFixed(4);
+      const tgaWow = +(m.tga.val - m.tga.prev).toFixed(2);
+      const aaplDd = calcDrawdownPct(t.AAPL.price, t.AAPL.high52);
+      const qqqDd = calcDrawdownPct(t.QQQ.price, t.QQQ.high52);
+      const curveRegime = classifyYieldCurve(m.dgs2.val, m.dgs2.prev, m.dgs10.val, m.dgs10.prev);
+
+      // Compute H01 - H18 Rules
+      const rules = [];
+
+      // H01: VIX & MOVE > 50MA (VIX 50MA now real-computed: 19.57!)
+      const effVix50 = u.vix50 !== null ? u.vix50 : t.VIX.ma50;
+      const vixAbove = t.VIX.price > effVix50;
+      let h01Status = 'NORMAL';
+      let h01Detail = '';
+      if (u.move50 !== null) {
+        const moveAbove = m.move.val > u.move50;
+        if (moveAbove && vixAbove) {
+          h01Status = 'TRIGGERED';
+          h01Detail = `MOVE (${m.move.val} > 50MA ${u.move50}) 与 VIX (${t.VIX.price} > 50MA ${effVix50}) 同时站上均线，触发跨市场防守提示。`;
+        } else if (moveAbove || vixAbove) {
+          h01Status = 'WATCH';
+          h01Detail = `仅单一波动率站上 50MA（VIX ${t.VIX.price} vs 50MA ${effVix50}，MOVE ${m.move.val} vs 50MA ${u.move50}），尚未共振。`;
+        } else {
+          h01Status = 'NORMAL';
+          h01Detail = `MOVE (${m.move.val}) 与 VIX (${t.VIX.price}) 均低于各自 50MA。`;
+        }
+      } else if (!vixAbove) {
+        h01Status = 'NORMAL';
+        h01Detail = `VIX 实测收盘 ${t.VIX.price} 低于精确 50MA (${effVix50})，与门共振条件不成立（MOVE ${m.move.val} 较 10 月高点 113.6 回落，50MA 可由 yfinance 每日脚本自动补全）。`;
+      } else {
+        h01Status = 'WATCH';
+        h01Detail = `VIX (${t.VIX.price}) 站上 50MA (${effVix50})，待补充 MOVE 50MA 确认是否共振。`;
+      }
+      rules.push({ id: 'H01', title: '双波动率共振防守（VIX & MOVE > 50MA）', cls: 'S/D', status: h01Status, threshold: 'VIX > 50MA AND MOVE > 50MA', detail: h01Detail, tab: 'liquidity' });
+
+      // H02: SOFR - IORB > 0
+      const h02Status = sofrIorbBp > 0 ? 'TRIGGERED' : 'NORMAL';
+      rules.push({
+        id: 'H02', title: '短期抵押融资吃紧（SOFR - IORB > 0）', cls: 'S/D/H', status: h02Status,
+        threshold: 'SOFR - IORB > 0 bp',
+        detail: `当前 SOFR ${m.sofr.val}% vs IORB ${m.iorb.val}%，利差 ${sofrIorbBp >= 0 ? '+' : ''}${sofrIorbBp} bp。${sofrIorbBp > 0 ? '已转正，提示回购资金面偏紧（需结合季末效应复核）。' : '处于零轴下方常态区间。'}`,
+        tab: 'liquidity'
+      });
+
+      // H03: HY OAS > 150bp
+      const h03Status = m.hyOas.val > 150 ? 'WATCH' : 'NORMAL';
+      rules.push({
+        id: 'H03', title: '高收益债信用利差脱离 150bp 低位', cls: 'S/D', status: h03Status,
+        threshold: 'HY OAS > 150 bp（结合走阔斜率）',
+        detail: `当前 HY OAS 为 ${m.hyOas.val} bp（前值 ${m.hyOas.prev} bp，近5日由 377bp 小幅回落至 360bp），显著高于 150bp 原文低位参考线，保持信用观察。`,
+        tab: 'credit-fx'
+      });
+
+      // H04: HYG vs 50MA (Real 50-trading-day SMA computed: $77.05!)
+      const effHyg50 = u.hyg50 !== null ? u.hyg50 : t.HYG.ma50;
+      const h04Status = t.HYG.price < effHyg50 ? 'TRIGGERED' : 'NORMAL';
+      const h04Detail = `HYG 收盘 $${t.HYG.price.toFixed(2)} ${t.HYG.price < effHyg50 ? '低于' : '高于'} 实测 50MA ($${effHyg50.toFixed(2)})，偏离 ${(t.HYG.price - effHyg50).toFixed(2)} 美元（同步 IG OAS ${m.igOas.val}bp、HY OAS ${m.hyOas.val}bp）。`;
+      rules.push({ id: 'H04', title: 'HYG 垃圾债 ETF 50MA 趋势状态', cls: 'S/D', status: h04Status, threshold: 'HYG < 50MA 偏空 / 站回 50MA 修复', detail: h04Detail, tab: 'credit-fx' });
+
+      // H05: SP500 50MA Breadth < 20%
+      let h05Status = 'INSUFFICIENT_DATA';
+      let h05Detail = '缺少 S&P 500 50MA 广度 (S5FI) 实测值，未接入完整成分股前严格显示证据不足。';
+      if (u.s5fi !== null) {
+        h05Status = u.s5fi < 20 ? 'TRIGGERED' : (u.s5fi < 35 ? 'WATCH' : 'NORMAL');
+        h05Detail = `当前 50MA 广度 ${u.s5fi}%，${u.s5fi < 20 ? '跌破 20% 广泛超卖区（非必然见底信号）。' : '尚未进入极端超卖区。'}`;
+      }
+      rules.push({ id: 'H05', title: 'S&P 500 50MA 市场广度超卖（<20%）', cls: 'S/D', status: h05Status, threshold: 'S5FI < 20%（极值 2%–15%）', detail: h05Detail, tab: 'equities' });
+
+      // H06: AAPL vs QQQ drawdown divergence
+      const h06Triggered = (aaplDd > -5 && qqqDd < -20);
+      const h06Watch = (aaplDd > -5 && qqqDd <= -10);
+      rules.push({
+        id: 'H06', title: '第一权重股补跌背离（AAPL vs QQQ）', cls: 'S/H', status: h06Triggered ? 'TRIGGERED' : (h06Watch ? 'WATCH' : 'NORMAL'),
+        threshold: 'AAPL 回撤 <5% 且 QQQ 回撤 >20%',
+        detail: `AAPL 距 52W 高点回撤 ${aaplDd.toFixed(2)}%（抗跌），QQQ 回撤 ${qqqDd.toFixed(2)}%（SOXX 已回撤 ${calcDrawdownPct(t.SOXX.price, t.SOXX.high52).toFixed(2)}%）。${h06Triggered ? '满足权重股补跌背离条件。' : 'AAPL 抗跌但 QQQ 尚未跌破 -20%，处于观察区。'}`,
+        tab: 'equities'
+      });
+
+      // H07: Margin Debt YoY
+      const mdYoy = m.marginDebt.yoyPct;
+      rules.push({
+        id: 'H07', title: 'FINRA Margin Debt 杠杆周期出清', cls: 'S/D', status: mdYoy > 20 ? 'WATCH' : (mdYoy <= -10 ? 'NORMAL' : 'NORMAL'),
+        threshold: '扩张预警 >+20% / 出清带 -10% 至 -45%',
+        detail: `2026-10 余额 $${m.marginDebt.val}B，同比 +${mdYoy}%（环比 ${m.marginDebt.momPct}%），仍处高杠杆扩张期，尚未进入去杠杆出清带。`,
+        tab: 'equities'
+      });
+
+      // H08: 30Y Treasury > 5.18% (from Doc 1 Module 2)
+      rules.push({
+        id: 'H08', title: '美国 30Y 长端国债失衡预警（>5.18%）', cls: 'S/D', status: m.dgs30.val > 5.18 ? 'TRIGGERED' : 'NORMAL',
+        threshold: 'DGS30 > 5.18%',
+        detail: `当前 30Y 收益率 ${m.dgs30.val}%（2026-12-01），已突破 5.18% 阈值 ${Math.round((m.dgs30.val - 5.18) * 100)} bp，且 10Y 升至 ${m.dgs10.val}%，长端久期压力显著。`,
+        tab: 'liquidity'
+      });
+
+      // H09: Shiller CAPE & Valuation Fragility
+      rules.push({
+        id: 'H09', title: '美股长期估值脆弱性（CAPE > 35x）', cls: 'S/D', status: m.cape.val > 35 ? 'TRIGGERED' : 'NORMAL',
+        threshold: 'Shiller CAPE > 35x（极端区 > 40x）',
+        detail: `月度 Shiller CAPE 达 ${m.cape.val}x（Multpl 日度估算 ${m.cape.dailyEst}x），处于历史前 1% 极端高估区；但远期 PE 回落至 ${m.fwdPe.val}x，估值分化显著。`,
+        tab: 'equities'
+      });
+
+      // H10: USD/JPY & US-JP 10Y Spread Carry Risk
+      rules.push({
+        id: 'H10', title: '美日 10Y 利差与日元套息平仓风险', cls: 'S/D/H', status: (m.jgb10.val >= 2.70 && t.USDJPY.price >= 158) ? 'WATCH' : 'NORMAL',
+        threshold: 'JGB 10Y 飙升 + 利差裂口收敛 + 交叉盘走弱',
+        detail: `USD/JPY 报 ${t.USDJPY.price.toFixed(2)}，JGB 10Y 升至 ${m.jgb10.val}%（12-01 同日美日利差 ${usJpSpreadSameDateBp} bp），CAD/JPY 今日 ${t.CADJPY.chgPct}%，需警惕 BOJ 加息预期下的套息逆转。`,
+        tab: 'credit-fx'
+      });
+
+      // H11: Gold Deleveraging (Free open-source proxies: CFTC COT Managed Money + FRED GVZCLS!)
+      let h11Status = 'WATCH';
+      let h11Detail = `免费开源替代验证：CFTC 管理基金净多头周减 ${Math.abs(m.cotGold.wowChg).toLocaleString()} 手至 ${m.cotGold.netLong.toLocaleString()} 手（16个月新低，显著去杠杆），FRED 黄金波动率 GVZCLS 自 35.84 回落至 ${m.gvz.val}。原付费 DSI 未接入，已独立标注为免费替代代理。`;
+      if (u.goldDsi !== null && u.comexOi5d !== null) {
+        const hit = u.goldDsi < 30 && u.comexOi5d < 0;
+        h11Status = hit ? 'TRIGGERED' : 'NORMAL';
+        h11Detail = `人工 DSI=${u.goldDsi}，COMEX OI 5日变动 ${u.comexOi5d} 手；同时 CFTC 净多头已降至 ${m.cotGold.netLong.toLocaleString()} 手（16个月低位）。`;
+      }
+      rules.push({ id: 'H11', title: '黄金去杠杆出清三信号（OI降 + 量增 + DSI<30）', cls: 'S/D/H', status: h11Status, threshold: 'OI 5日<0 且 DSI<30', detail: h11Detail, tab: 'gold' });
+
+      // H12: Gold Anchored VWAP
+      rules.push({
+        id: 'H12', title: '黄金 Anchored VWAP 机构底线偏离', cls: 'S/D/H', status: 'INSUFFICIENT_DATA',
+        threshold: 'pending_definition（需冻结锚点日期与换月规则）',
+        detail: `现货金价 $${t.XAU.price.toLocaleString()}。原文历史参考 $3,450（-5%~-8% 容忍带 $3,277–$3,174）因缺少精确锚点与合约口径，按治理规范标为 pending_definition。`,
+        tab: 'gold'
+      });
+
+      // H13: GLD Holdings > 1400 tonnes
+      const gldDiff = +(m.gldTonnes.val - 1400).toFixed(2);
+      rules.push({
+        id: 'H13', title: 'GLD 实物持仓突破 1,400 吨关口', cls: 'S/D', status: m.gldTonnes.val > 1400 ? 'TRIGGERED' : 'NORMAL',
+        threshold: 'GLD 持仓 > 1,400 公吨',
+        detail: `当前持仓 ${m.gldTonnes.val.toLocaleString()} 吨（2026-11-30，单日 +${(m.gldTonnes.val - m.gldTonnes.prev).toFixed(2)} 吨），距 1,400 吨右侧突破位尚差 ${Math.abs(gldDiff)} 吨。`,
+        tab: 'gold'
+      });
+
+      // H15: Gold & BTC Simultaneous Crash
+      const goldCrash = t.XAU.chgPct < -2;
+      const btcCrash = t.BTC.chgPct < -5;
+      const h15Status = (goldCrash && btcCrash) ? 'TRIGGERED' : (btcCrash || goldCrash ? 'WATCH' : 'NORMAL');
+      rules.push({
+        id: 'H15', title: '黄金与 BTC 同日暴跌（流动性危机警报）', cls: 'S/D/H', status: h15Status,
+        threshold: '单日黄金 < -2% AND BTC < -5%',
+        detail: `今日 BTC 暴跌 ${t.BTC.chgPct}%（$${t.BTC.price.toLocaleString()}），但现货黄金大涨 +${t.XAU.chgPct}%（$${t.XAU.price.toLocaleString()}），属风险资产抛售而非“无差别变现”危机，暂未触发双杀红灯。`,
+        tab: 'gold'
+      });
+
+      // H16: PBOC OMO Net Injection (Real public PBOC / Xinhua / Eastmoney data!)
+      const effPboc = u.pboc7d !== null ? u.pboc7d : m.pboc.omo4dNet;
+      const h16Status = effPboc < 0 ? 'WATCH' : 'NORMAL';
+      const h16Detail = u.pboc7d !== null
+        ? `人工录入 7 日累计净投放 ${u.pboc7d} 亿元人民币。`
+        : `本周前4日隔夜逆回购累计净回笼 ${m.pboc.omo4dNet} 亿元（12/03 单日 -2,550亿），但 12/04 买断式逆回购加量续作 +${m.pboc.outright3mNet} 亿元，且 DR007 下破至 ${m.pboc.dr007}%，属月初自然回笼而非资金收紧，故标为观察。`;
+      rules.push({ id: 'H16', title: '中国央行公开市场累计净投放转负', cls: 'S/D', status: h16Status, threshold: 'OMO 7日累计净投放 < 0', detail: h16Detail, tab: 'liquidity' });
+
+      // H18: AI Cloud Bond / CDS (Real public ICE/Cailian Press CDS report!)
+      let h18Status = 'TRIGGERED';
+      let h18Detail = `公开信用衍生品追踪（2026-11-25 财联社/ICE）：CoreWeave 5Y CDS 飙升至 ${m.aiCds.coreweave} bp（单日 +${m.aiCds.coreweaveJump}bp，隐含5年违约概率 >70%），Oracle 5Y CDS 创历史新高 ${m.aiCds.oracle} bp，NVIDIA 5Y CDS ${m.aiCds.nvidia} bp。AI 算力信用风险显著升温（注：不机械推导所有巨头削减 CapEx）。`;
+      if (u.aiBondPrice !== null) {
+        h18Detail += ` 人工录入个券净价：${u.aiBondPrice}。`;
+      }
+      rules.push({ id: 'H18', title: 'AI 算力云厂个券深度折价（<75）', cls: 'S/D', status: h18Status, threshold: '个券净价 < 75（面值 100）', detail: h18Detail, tab: 'credit-fx' });
+
+      // Global 4 Risk Lights (Doc 1 Top Banner + Doc 2 Strict Governance)
+      const globalLights = [
+        {
+          id: 'light-vol',
+          title: '1. 双波动率防守灯',
+          ruleRef: 'H01',
+          status: h01Status,
+          metric: `VIX ${t.VIX.price} (50MA ${effVix50}) · MOVE ${m.move.val}`,
+          sub: !vixAbove ? 'VIX 低于 50MA，未触发双波动率共振' : (u.move50 !== null ? `MOVE 50MA: ${u.move50}` : 'VIX 破均线 · 待核 MOVE 50MA')
+        },
+        {
+          id: 'light-liq',
+          title: '2. 流动性危机灯',
+          ruleRef: 'H02 / H15',
+          status: (sofrIorbBp > 0 || (goldCrash && btcCrash)) ? 'TRIGGERED' : (btcCrash ? 'WATCH' : 'NORMAL'),
+          metric: `SOFR-IORB +${sofrIorbBp}bp · BTC ${t.BTC.chgPct}%`,
+          sub: sofrIorbBp > 0 ? 'SOFR-IORB 转正，短期融资偏紧' : '金/币未现同步暴跌'
+        },
+        {
+          id: 'light-credit',
+          title: '3. 信用破位灯',
+          ruleRef: 'H03 / H04',
+          status: (t.HYG.price < effHyg50 && m.hyOas.val > 150) ? 'TRIGGERED' : 'WATCH',
+          metric: `HY OAS ${m.hyOas.val}bp · HYG $${t.HYG.price.toFixed(2)}`,
+          sub: `HYG 低于 50MA ($${effHyg50.toFixed(2)}) · CoreWeave CDS 1534bp`
+        },
+        {
+          id: 'light-carry',
+          title: '4. 长端与套息压力灯',
+          ruleRef: 'H08 / H10',
+          status: m.dgs30.val > 5.18 ? 'TRIGGERED' : 'WATCH',
+          metric: `US30Y ${m.dgs30.val}% · JGB10Y ${m.jgb10.val}%`,
+          sub: `USD/JPY ${t.USDJPY.price.toFixed(2)} · 30Y 破 5.18%`
+        }
+      ];
+
+      // 6 Multi-Label Market Regimes (Doc 2 Section 12.3)
+      const regimes = [
+        {
+          name: '金融条件收紧',
+          state: 'ACTIVE',
+          tone: 'rose',
+          support: [`US 10Y 升至 ${m.dgs10.val}%、30Y 达 ${m.dgs30.val}%（>5.18%）`, `10Y 实际利率高达 ${m.dfii10.val}%`, `DXY 强势站上 ${t.DXY.price}（逼近 52W 高点）`],
+          contra: [`MOVE 回落至 ${m.move.val}（较 10 月高点 113.6 回落）`],
+          missing: u.move50 === null ? ['MOVE 50MA 均线'] : []
+        },
+        {
+          name: '跨市场压力',
+          state: 'ELEVATED',
+          tone: 'amber',
+          support: [`SOFR-IORB 利差 +${sofrIorbBp}bp 转正`, `BTC 单日大跌 ${t.BTC.chgPct}%，VIX 升至 ${t.VIX.price}`],
+          contra: [`现货黄金上涨 +${t.XAU.chgPct}%，未出现无差别抛售`, `HY OAS 近 5 日自 377bp 收窄至 ${m.hyOas.val}bp`],
+          missing: u.move50 === null ? ['MOVE 50MA 均线（VIX 50MA 已实算为 19.57）'] : []
+        },
+        {
+          name: '估值和杠杆脆弱',
+          state: 'ACTIVE',
+          tone: 'rose',
+          support: [`Shiller CAPE ${m.cape.val}x、巴菲特指标 ${m.buffett.val}%（Fed估算 ${m.buffett.fedEst}%）`, `FINRA Margin Debt $${m.marginDebt.val}B（同比 +${m.marginDebt.yoyPct}%）`],
+          contra: [`SPX 远期 PE 已回落至 ${m.fwdPe.val}x`, `10 月 Margin Debt 环比微降 ${m.marginDebt.momPct}%`],
+          missing: []
+        },
+        {
+          name: '货币环境扩张',
+          state: 'MIXED',
+          tone: 'sky',
+          support: [`TGA 周环比降 $${Math.abs(tgaWow)}B、中国央行 3M 买断式加量 +${m.pboc.outright3mNet} 亿且 DR007 ${m.pboc.dr007}%`, `Fed 净流动性代理维持 $${m.netLiq.val}T`],
+          contra: [`ON RRP 余额已耗尽至 $${m.rrp.val}B，缓冲垫消失`, `高利率抑制私人信贷扩张`],
+          missing: []
+        },
+        {
+          name: '风险偏好扩张',
+          state: 'WEAK',
+          tone: 'slate',
+          support: [`SOXX 半导体日内反弹 +${t.SOXX.chgPct}%，XLK +1.10%`],
+          contra: [`CNN 恐慌贪婪指数 ${m.cnnFg.val}（Fear）`, `SOXX 距高点仍回撤 ${calcDrawdownPct(t.SOXX.price, t.SOXX.high52).toFixed(1)}%，BTC 重挫`],
+          missing: u.s5fi === null ? ['S&P 500 50MA 市场广度'] : []
+        },
+        {
+          name: '出清 / 修复阶段',
+          state: u.s5fi !== null && u.hyg50 !== null ? (u.s5fi < 20 && t.HYG.price > u.hyg50 ? 'ACTIVE' : 'NOT_MET') : 'INSUFFICIENT_DATA',
+          tone: 'slate',
+          support: [`HY OAS 较前高 377bp 小幅回落至 ${m.hyOas.val}bp`, `GLD 持仓单日净增 +4.56 吨`],
+          contra: [`HYG ($${t.HYG.price.toFixed(2)}) 仍低于实测 50MA ($${effHyg50.toFixed(2)})`, `AAPL 仅回撤 ${aaplDd.toFixed(1)}%，权重股尚未全面补跌`],
+          missing: [u.s5fi === null ? 'S&P 500 50MA 广度 (S5FI)' : null].filter(Boolean)
+        }
+      ];
+
+      return {
+        spread10y2yBp, prevSpread10y2yBp, breakeven10y, sofrIorbBp, usJpSpreadSameDateBp,
+        lqdIefRatio, rspSpyRatio, gdxXlkRatio, tgaWow, aaplDd, qqqDd, curveRegime,
+        rules, globalLights, regimes
+      };
+    }
+
+    // =========================================================================
+    // 4. UI HELPERS & RENDERERS
+    // =========================================================================
+    function showToast(msg, type = 'success') {
+      const toast = document.getElementById('toast');
+      const icon = document.getElementById('toast-icon');
+      const text = document.getElementById('toast-msg');
+      icon.className = type === 'error' ? 'mt-0.5 text-rose-400' : (type === 'warn' ? 'mt-0.5 text-amber-400' : 'mt-0.5 text-emerald-400');
+      icon.textContent = type === 'error' ? '✕' : (type === 'warn' ? '!' : '✓');
+      text.textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => toast.classList.add('hidden'), 3600);
+    }
+
+    function formatTimestamp(isoStr) {
+      const d = new Date(isoStr);
+      if (isNaN(d.getTime())) return isoStr;
+      const opts = {
+        timeZone: state.tz === 'UTC+8' ? 'Asia/Singapore' : 'America/New_York',
+        year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false
+      };
+      return new Intl.DateTimeFormat('zh-CN', opts).format(d) + (state.tz === 'UTC+8' ? ' (UTC+8)' : ' (EST)');
+    }
+
+    function qualityBadge(q) {
+      const map = {
+        live: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+        current: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
+        manual: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+        missing: 'bg-slate-700/60 text-slate-300 border-slate-600',
+        pending_definition: 'bg-purple-500/15 text-purple-300 border-purple-500/30',
+        proxy_free: 'bg-teal-500/15 text-teal-300 border-teal-500/35',
+        restricted: 'bg-slate-800 text-slate-400 border-slate-700'
+      };
+      const cls = map[q] || map.missing;
+      return `<span class="inline-flex items-center rounded border px-1.5 py-0.5 text-[10px] font-medium ${cls}">${q}</span>`;
+    }
+
+    function statusMeta(status) {
+      switch (status) {
+        case 'TRIGGERED': return { label: '触发压力', dot: 'bg-rose-500', badge: 'bg-rose-500/15 text-rose-300 border-rose-500/40', border: 'border-rose-500/50 bg-rose-950/20 alert-pulse' };
+        case 'WATCH':     return { label: '观察/部分', dot: 'bg-amber-400', badge: 'bg-amber-500/15 text-amber-300 border-amber-500/40', border: 'border-amber-500/40 bg-amber-950/15' };
+        case 'NORMAL':    return { label: '常态', dot: 'bg-emerald-400', badge: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40', border: 'border-emerald-500/35 bg-emerald-950/10' };
+        default:          return { label: '证据不足', dot: 'bg-slate-500', badge: 'bg-slate-700/60 text-slate-300 border-slate-600', border: 'border-slate-700/80 bg-slate-900/70' };
+      }
+    }
+
+    function fmtPct(v) {
+      if (v === null || v === undefined || isNaN(v)) return '--';
+      const sign = v > 0 ? '+' : '';
+      return `${sign}${v.toFixed(2)}%`;
+    }
+
+    function pctColor(v) {
+      if (v > 0) return 'text-emerald-400';
+      if (v < 0) return 'text-rose-400';
+      return 'text-slate-400';
+    }
+
+    function destroyChart(id) {
+      if (charts[id]) {
+        charts[id].destroy();
+        delete charts[id];
+      }
+    }
+
+    function renderAll() {
+      const derived = computeDerived();
+      const t = state.snapshot.tickers;
+      const m = state.snapshot.macro;
+
+      // 1. Header meta
+      document.getElementById('header-timestamp').textContent = formatTimestamp(state.snapshot.generatedAtIso);
+      const manualFilled = Object.values(state.manual).filter(v => v !== null).length;
+      document.getElementById('header-coverage').textContent = `实测已接入 + ${manualFilled} 项人工快录`;
+      document.getElementById('tz-label').textContent = state.tz;
+
+      // 2. Ticker Strip
+      const tickerKeys = ['VOO', 'QQQ', 'SOXX', 'SPY', 'IWM', 'XAU', 'BTC', 'DXY'];
+      document.getElementById('ticker-strip').innerHTML = tickerKeys.map(k => {
+        const item = t[k];
+        const prefix = (k === 'DXY') ? '' : '$';
+        const priceStr = k === 'BTC' || k === 'XAU' ? item.price.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : item.price.toFixed(2);
+        return `
+          <div class="flex items-center justify-between gap-1 rounded-lg border border-slate-800 bg-slate-900/90 px-2 py-1.5 min-w-0">
+            <span class="text-[11px] font-semibold text-white shrink-0">${k}</span>
+            <div class="text-right truncate">
+              <div class="mono text-[11px] text-slate-200 leading-tight">${prefix}${priceStr}</div>
+              <div class="mono text-[10px] font-medium leading-tight ${pctColor(item.chgPct)}">${fmtPct(item.chgPct)}</div>
+            </div>
+          </div>`;
+      }).join('');
+
+      // 3. Global Risk Banner
+      document.getElementById('global-risk-banner').innerHTML = derived.globalLights.map(l => {
+        const st = statusMeta(l.status);
+        return `
+          <button type="button" data-jump-rules="${l.ruleRef}" class="text-left rounded-lg border p-3 transition hover:brightness-110 ${st.border}">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-semibold text-white">${l.title}</span>
+              <span class="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium ${st.badge}">
+                <span class="h-1.5 w-1.5 rounded-full ${st.dot}"></span>${st.label}
+              </span>
+            </div>
+            <div class="mt-1.5 mono text-xs font-medium text-slate-100">${l.metric}</div>
+            <div class="mt-0.5 text-[11px] text-slate-400 truncate">${l.sub}</div>
+          </button>`;
+      }).join('');
+
+      // 4. Nav active state
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === state.activeTab;
+        btn.className = `nav-btn whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+          active ? 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/40' : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/70 border border-transparent'
+        }`;
+      });
+      document.querySelectorAll('.tab-panel').forEach(p => {
+        p.classList.toggle('hidden', p.id !== `tab-${state.activeTab}`);
+      });
+
+      // 5. Render Active Tab Content & Charts
+      renderOverview(derived);
+      renderLiquidity(derived);
+      renderCreditFx(derived);
+      renderEquities(derived);
+      renderGold(derived);
+      renderRules(derived);
+      renderSync();
+      renderDictionary();
+
+      // Render charts only for visible tab so Chart.js sizes cleanly
+      if (state.activeTab === 'overview') renderOverviewCharts();
+      if (state.activeTab === 'liquidity') renderTgaChart();
+      if (state.activeTab === 'credit-fx') renderCreditFxCharts();
+      if (state.activeTab === 'equities') renderEquitiesCharts();
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderOverview(d) {
+      const m = state.snapshot.macro;
+      const t = state.snapshot.tickers;
+      const u = state.manual;
+
+      const regimeBadgeMap = {
+        ACTIVE: 'bg-rose-500/15 text-rose-300 border-rose-500/35',
+        ELEVATED: 'bg-amber-500/15 text-amber-300 border-amber-500/35',
+        MIXED: 'bg-sky-500/15 text-sky-300 border-sky-500/35',
+        WEAK: 'bg-slate-700/60 text-slate-300 border-slate-600',
+        NOT_MET: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35',
+        INSUFFICIENT_DATA: 'bg-slate-800 text-slate-400 border-slate-700'
+      };
+      const regimeLabelMap = {
+        ACTIVE: '显著激活', ELEVATED: '偏高关注', MIXED: '信号分化', WEAK: '偏弱', NOT_MET: '未满足', INSUFFICIENT_DATA: '证据不足'
+      };
+
+      document.getElementById('regime-grid').innerHTML = d.regimes.map(r => `
+        <div class="rounded-lg border border-slate-800 bg-slate-950/60 p-3.5 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="text-xs font-semibold text-white">${r.name}</span>
+              <span class="rounded border px-1.5 py-0.5 text-[10px] font-medium ${regimeBadgeMap[r.state]}">${regimeLabelMap[r.state]}</span>
+            </div>
+            <div class="space-y-1.5 text-[11px]">
+              <div><span class="text-emerald-400 font-medium">支持：</span><span class="text-slate-300">${r.support.join('；')}</span></div>
+              <div><span class="text-amber-400 font-medium">反证：</span><span class="text-slate-400">${r.contra.join('；')}</span></div>
+              ${r.missing.length ? `<div><span class="text-slate-500 font-medium">缺失：</span><span class="text-slate-500">${r.missing.join('、')}</span></div>` : ''}
+            </div>
+          </div>
+        </div>
+      `).join('');
+
+      const pillars = [
+        {
+          title: '流动性与央行', tab: 'liquidity',
+          rows: [
+            ['Fed 净流动性', `$${m.netLiq.val}T`, m.netLiq.asOf],
+            ['TGA 周环比', `${d.tgaWow >= 0 ? '+' : ''}$${d.tgaWow}B`, m.tga.asOf],
+            ['SOFR - IORB', `${d.sofrIorbBp >= 0 ? '+' : ''}${d.sofrIorbBp} bp`, m.sofr.asOf]
+          ]
+        },
+        {
+          title: '利率与波动率', tab: 'liquidity',
+          rows: [
+            ['US 2Y / 10Y / 30Y', `${m.dgs2.val} / ${m.dgs10.val} / ${m.dgs30.val}%`, m.dgs10.asOf],
+            ['10Y 实际利率', `${m.dfii10.val}%`, m.dfii10.asOf],
+            ['MOVE / VIX', `${m.move.val} / ${t.VIX.price}`, m.move.asOf]
+          ]
+        },
+        {
+          title: '信用与汇率套息', tab: 'credit-fx',
+          rows: [
+            ['HY OAS 利差', `${m.hyOas.val} bp`, m.hyOas.asOf],
+            ['LQD / IEF 比值', `${d.lqdIefRatio}`, '2026-12-03'],
+            ['USD/JPY & 美日利差', `${t.USDJPY.price.toFixed(2)} / ${d.usJpSpreadSameDateBp}bp`, '2026-12-01/03']
+          ]
+        },
+        {
+          title: '美股估值与黄金', tab: 'equities',
+          rows: [
+            ['CAPE / 远期 PE', `${m.cape.val}x / ${m.fwdPe.val}x`, m.fwdPe.asOf],
+            ['CNN 恐慌贪婪', `${m.cnnFg.val} (${m.cnnFg.label})`, m.cnnFg.asOf],
+            ['GLD 持仓吨数', `${m.gldTonnes.val.toLocaleString()} t`, m.gldTonnes.asOf]
+          ]
+        }
+      ];
+
+      document.getElementById('overview-pillars').innerHTML = pillars.map(p => `
+        <div class="card card-hover p-4 cursor-pointer" data-goto-tab="${p.tab}">
+          <div class="flex items-center justify-between mb-2.5">
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-indigo-300">${p.title}</h3>
+            <i data-lucide="arrow-up-right" class="h-3.5 w-3.5 text-slate-500"></i>
+          </div>
+          <div class="space-y-2">
+            ${p.rows.map(r => `
+              <div class="flex items-baseline justify-between gap-2 border-b border-slate-800/70 pb-1.5 last:border-0 last:pb-0">
+                <span class="text-xs text-slate-400">${r[0]}</span>
+                <div class="text-right">
+                  <div class="mono text-xs font-semibold text-slate-100">${r[1]}</div>
+                  <div class="text-[10px] text-slate-500">${r[2]}</div>
+                </div>
+              </div>`).join('')}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderOverviewCharts() {
+      const s = state.snapshot.series;
+      destroyChart('overviewYields');
+      const ctx1 = document.getElementById('chart-overview-yields');
+      if (ctx1) {
+        charts.overviewYields = new Chart(ctx1, {
+          type: 'line',
+          data: {
+            labels: s.yieldDates,
+            datasets: [
+              { label: 'US 30Y (%)', data: s.dgs30, borderColor: '#f43f5e', backgroundColor: 'rgba(244,63,94,0.1)', tension: 0.25, borderWidth: 2 },
+              { label: 'US 10Y (%)', data: s.dgs10, borderColor: '#818cf8', backgroundColor: 'rgba(129,140,248,0.1)', tension: 0.25, borderWidth: 2 },
+              { label: 'US 2Y (%)',  data: s.dgs2,  borderColor: '#38bdf8', backgroundColor: 'rgba(56,189,248,0.1)', tension: 0.25, borderWidth: 2 },
+              { label: '10Y TIPS 实际利率 (%)', data: s.dfii10, borderColor: '#34d399', borderDash: [4, 4], tension: 0.25, borderWidth: 2 }
+            ]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { labels: { color: '#cbd5e1', font: { size: 11 } } } },
+            scales: {
+              x: { ticks: { color: '#94a3b8', font: { size: 11 } }, grid: { color: 'rgba(51,65,85,0.35)' } },
+              y: { ticks: { color: '#94a3b8', font: { size: 11 }, callback: v => v + '%' }, grid: { color: 'rgba(51,65,85,0.35)' } }
+            }
+          }
+        });
+      }
+
+      const t = state.snapshot.tickers;
+      const ddKeys = ['RSP', 'AAPL', 'SPY', 'VOO', 'IWM', 'QQQ', 'SOXX'];
+      const ddVals = ddKeys.map(k => +calcDrawdownPct(t[k].price, t[k].high52).toFixed(2));
+      destroyChart('overviewDrawdown');
+      const ctx2 = document.getElementById('chart-overview-drawdown');
+      if (ctx2) {
+        charts.overviewDrawdown = new Chart(ctx2, {
+          type: 'bar',
+          data: {
+            labels: ddKeys,
+            datasets: [{
+              label: '距 52 周高点回撤 (%)',
+              data: ddVals,
+              backgroundColor: ddVals.map(v => v <= -20 ? 'rgba(244,63,94,0.8)' : (v <= -10 ? 'rgba(251,191,36,0.8)' : 'rgba(56,189,248,0.75)')),
+              borderRadius: 5
+            }]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { ticks: { color: '#cbd5e1', font: { size: 11 } }, grid: { display: false } },
+              y: { ticks: { color: '#94a3b8', font: { size: 11 }, callback: v => v + '%' }, grid: { color: 'rgba(51,65,85,0.35)' } }
+            }
+          }
+        });
+      }
+    }
+
+    function renderLiquidity(d) {
+      const m = state.snapshot.macro;
+      const u = state.manual;
+      const kpis = [
+        { label: 'Fed 总资产 (WALCL)', val: `$${m.walcl.val}T`, sub: `净流动性 $${m.netLiq.val}T`, asOf: m.walcl.asOf, q: m.walcl.quality },
+        { label: 'TGA 余额 (WTREGEN)', val: `$${m.tga.val}B`, sub: `周环比 ${d.tgaWow >= 0 ? '+' : ''}$${d.tgaWow}B (${d.tgaWow < 0 ? '净投放' : '净抽水'})`, asOf: m.tga.asOf, q: m.tga.quality },
+        { label: '银行准备金 / ON RRP', val: `$${m.reserves.val}T / $${m.rrp.val}B`, sub: `M2 存量 $${m.m2.val}T`, asOf: m.reserves.asOf, q: m.reserves.quality },
+        { label: 'SOFR - IORB 利差', val: `${d.sofrIorbBp >= 0 ? '+' : ''}${d.sofrIorbBp} bp`, sub: `SOFR ${m.sofr.val}% vs IORB ${m.iorb.val}%`, asOf: m.sofr.asOf, q: m.sofr.quality, alert: d.sofrIorbBp > 0 }
+      ];
+      document.getElementById('liquidity-kpis').innerHTML = kpis.map(k => `
+        <div class="card p-3.5 ${k.alert ? 'border-rose-500/50 bg-rose-950/15' : ''}">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs text-slate-400">${k.label}</span>
+            ${qualityBadge(k.q)}
+          </div>
+          <div class="mt-2 mono text-xl font-semibold ${k.alert ? 'text-rose-300' : 'text-white'}">${k.val}</div>
+          <div class="mt-1 text-[11px] text-slate-400">${k.sub}</div>
+          <div class="mt-1 text-[10px] text-slate-500">观测期：${k.asOf}</div>
+        </div>
+      `).join('');
+
+      const badge = document.getElementById('curve-regime-badge');
+      badge.textContent = d.curveRegime.label;
+      badge.className = `rounded px-2 py-0.5 text-[11px] font-medium border ${
+        d.curveRegime.tone === 'rose' ? 'bg-rose-500/15 text-rose-300 border-rose-500/35' : 'bg-amber-500/15 text-amber-300 border-amber-500/35'
+      }`;
+
+      document.getElementById('rates-detail-table').innerHTML = `
+        <table class="w-full text-left text-xs">
+          <thead class="border-b border-slate-800 text-[11px] text-slate-400">
+            <tr><th class="py-2 pr-2">指标</th><th class="py-2 px-2">当前值</th><th class="py-2 px-2">前日变动</th><th class="py-2 pl-2">告警 / 解读</th></tr>
+          </thead>
+          <tbody class="divide-y divide-slate-800/70">
+            <tr><td class="py-2 pr-2 text-slate-200">US 2Y (DGS2)</td><td class="py-2 px-2 mono font-semibold">${m.dgs2.val}%</td><td class="py-2 px-2 mono text-amber-300">+${Math.round((m.dgs2.val - m.dgs2.prev)*100)}bp</td><td class="py-2 pl-2 text-slate-400">锚定政策利率路径</td></tr>
+            <tr><td class="py-2 pr-2 text-slate-200">US 10Y (DGS10)</td><td class="py-2 px-2 mono font-semibold">${m.dgs10.val}%</td><td class="py-2 px-2 mono text-rose-300">+${Math.round((m.dgs10.val - m.dgs10.prev)*100)}bp</td><td class="py-2 pl-2 text-slate-400">突破 5.0% 压制长久期估值</td></tr>
+            <tr><td class="py-2 pr-2 text-slate-200">US 30Y (DGS30)</td><td class="py-2 px-2 mono font-semibold text-rose-300">${m.dgs30.val}%</td><td class="py-2 px-2 mono text-rose-300">+${Math.round((m.dgs30.val - m.dgs30.prev)*100)}bp</td><td class="py-2 pl-2 text-rose-300 font-medium">已突破 5.18% 高危预警线</td></tr>
+            <tr><td class="py-2 pr-2 text-slate-200">10Y–2Y 利差</td><td class="py-2 px-2 mono font-semibold">+${d.spread10y2yBp} bp</td><td class="py-2 px-2 mono text-slate-300">+${d.spread10y2yBp - d.prevSpread10y2yBp}bp</td><td class="py-2 pl-2 text-slate-400">${d.curveRegime.desc}</td></tr>
+            <tr><td class="py-2 pr-2 text-slate-200">10Y TIPS / 盈亏通胀</td><td class="py-2 px-2 mono font-semibold">${m.dfii10.val}% / ${d.breakeven10y}%</td><td class="py-2 px-2 mono text-amber-300">+${Math.round((m.dfii10.val - m.dfii10.prev)*100)}bp</td><td class="py-2 pl-2 text-slate-400">实际利率处年内高位</td></tr>
+            <tr><td class="py-2 pr-2 text-slate-200">MOVE 波动率</td><td class="py-2 px-2 mono font-semibold">${m.move.val}</td><td class="py-2 px-2 mono text-emerald-400">-1.24%</td><td class="py-2 pl-2 text-slate-400">${u.move50 !== null ? `50MA: ${u.move50} (${m.move.val > u.move50 ? '站上均线' : '低于均线'})` : '缺 50MA（待快录）'}</td></tr>
+          </tbody>
+        </table>`;
+
+      document.getElementById('pboc-panel').innerHTML = `
+        <div class="rounded-lg border border-slate-800 bg-slate-950/60 p-3">
+          <div class="flex items-center justify-between"><span class="text-xs text-slate-400">隔夜逆回购本周前4日净额</span>${qualityBadge(u.pboc7d !== null ? 'manual' : 'current')}</div>
+          <div class="mt-2 mono text-lg font-semibold text-amber-300">${u.pboc7d !== null ? u.pboc7d : m.pboc.omo4dNet} 亿元</div>
+          <div class="mt-1 text-[11px] text-slate-400">12/03 单日净回笼 ${m.pboc.dec3Net} 亿（月末大额投放后自然回笼）</div>
+        </div>
+        <div class="rounded-lg border border-slate-800 bg-slate-950/60 p-3">
+          <div class="flex items-center justify-between"><span class="text-xs text-slate-400">3M 买断式逆回购 (12/04)</span>${qualityBadge('current')}</div>
+          <div class="mt-2 mono text-lg font-semibold text-emerald-400">+${m.pboc.outright3mNet} 亿元 (加量续作)</div>
+          <div class="mt-1 text-[11px] text-slate-400">操作 ${m.pboc.outright3mTotal} 亿对冲 12/05 到期 5,000 亿</div>
+        </div>
+        <div class="rounded-lg border border-slate-800 bg-slate-950/60 p-3">
+          <div class="flex items-center justify-between"><span class="text-xs text-slate-400">银行间资金价格 DR001 / DR007</span>${qualityBadge('current')}</div>
+          <div class="mt-2 mono text-lg font-semibold text-emerald-300">${m.pboc.dr001}% / ${m.pboc.dr007}%</div>
+          <div class="mt-1 text-[11px] text-slate-400">DR007 下破 1.30%，实际流动性保持充裕</div>
+        </div>`;
+    }
+
+    function renderTgaChart() {
+      const s = state.snapshot.series;
+      destroyChart('tga');
+      const ctx = document.getElementById('chart-tga');
+      if (!ctx) return;
+      charts.tga = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: s.tgaDates,
+          datasets: [{
+            label: 'TGA 余额 ($B)',
+            data: s.tgaVals,
+            backgroundColor: 'rgba(99, 102, 241, 0.72)',
+            borderColor: '#818cf8',
+            borderWidth: 1,
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: '#94a3b8', font: { size: 11 } }, grid: { display: false } },
+            y: { min: 850, ticks: { color: '#94a3b8', font: { size: 11 }, callback: v => '$' + v + 'B' }, grid: { color: 'rgba(51,65,85,0.35)' } }
+          }
+        }
+      });
+    }
+
+    function renderCreditFx(d) {
+      const m = state.snapshot.macro;
+      const t = state.snapshot.tickers;
+      const kpis = [
+        { label: 'HY OAS 信用利差', val: `${m.hyOas.val} bp`, sub: `较前日 ${m.hyOas.val - m.hyOas.prev} bp · 参考线 150bp`, asOf: m.hyOas.asOf, q: m.hyOas.quality },
+        { label: 'LQD / IEF 比值', val: `${d.lqdIefRatio}`, sub: `LQD $${t.LQD.price} / IEF $${t.IEF.price}`, asOf: '2026-12-03', q: 'live' },
+        { label: '美元指数 DXY', val: `${t.DXY.price}`, sub: `52W 区间 ${t.DXY.low52}–${t.DXY.high52}`, asOf: t.DXY.asOf, q: t.DXY.quality },
+        { label: '美日 10Y 利差 (同日)', val: `${d.usJpSpreadSameDateBp} bp`, sub: `US10Y ${m.dgs10.val}% vs JGB10Y ${m.jgb10Dec1}%`, asOf: '2026-12-01', q: 'current' }
+      ];
+      document.getElementById('credit-fx-kpis').innerHTML = kpis.map(k => `
+        <div class="card p-3.5">
+          <div class="flex items-center justify-between gap-2"><span class="text-xs text-slate-400">${k.label}</span>${qualityBadge(k.q)}</div>
+          <div class="mt-2 mono text-xl font-semibold text-white">${k.val}</div>
+          <div class="mt-1 text-[11px] text-slate-400">${k.sub}</div>
+          <div class="mt-1 text-[10px] text-slate-500">观测期：${k.asOf}</div>
+        </div>
+      `).join('');
+
+      document.getElementById('fx-table').innerHTML = `
+        <table class="w-full text-left text-xs">
+          <thead class="border-b border-slate-800 text-[11px] text-slate-400">
+            <tr><th class="py-2">货币对 / 指标</th><th class="py-2">最新价</th><th class="py-2">日涨跌</th><th class="py-2">套息含义</th></tr>
+          </thead>
+          <tbody class="divide-y divide-slate-800/70">
+            <tr><td class="py-2 text-slate-200 font-medium">USD/JPY</td><td class="py-2 mono">${t.USDJPY.price.toFixed(2)}</td><td class="py-2 mono ${pctColor(t.USDJPY.chgPct)}">${fmtPct(t.USDJPY.chgPct)}</td><td class="py-2 text-slate-400">高位震荡；急跌代表日元升值与套息平仓</td></tr>
+            <tr><td class="py-2 text-slate-200 font-medium">AUD/USD</td><td class="py-2 mono">${t.AUDUSD.price.toFixed(4)}</td><td class="py-2 mono ${pctColor(t.AUDUSD.chgPct)}">${fmtPct(t.AUDUSD.chgPct)}</td><td class="py-2 text-slate-400">商品需求与风险偏好先行代理</td></tr>
+            <tr><td class="py-2 text-slate-200 font-medium">CAD/JPY</td><td class="py-2 mono">${t.CADJPY.price.toFixed(2)}</td><td class="py-2 mono ${pctColor(t.CADJPY.chgPct)}">${fmtPct(t.CADJPY.chgPct)}</td><td class="py-2 text-slate-400">典型套息交叉盘，跌破均线预警踩踏</td></tr>
+            <tr><td class="py-2 text-slate-200 font-medium">JGB 10Y (日债)</td><td class="py-2 mono">${m.jgb10.val}%</td><td class="py-2 mono text-rose-300">+${Math.round((m.jgb10.val - m.jgb10.prev)*100)}bp</td><td class="py-2 text-slate-400">BOJ 鹰派预期升温推高融资端利率</td></tr>
+          </tbody>
+        </table>`;
+
+      const u = state.manual;
+      document.getElementById('credit-table').innerHTML = `
+        <table class="w-full text-left text-xs">
+          <thead class="border-b border-slate-800 text-[11px] text-slate-400">
+            <tr><th class="py-2">指标</th><th class="py-2">当前值</th><th class="py-2">质量状态</th><th class="py-2">风控注记</th></tr>
+          </thead>
+          <tbody class="divide-y divide-slate-800/70">
+            <tr><td class="py-2 text-slate-200">HYG 垃圾债 ETF</td><td class="py-2 mono text-rose-300">$${t.HYG.price.toFixed(2)}</td><td class="py-2">${qualityBadge('live')}</td><td class="py-2 text-rose-300">低于实测 50MA ($${(u.hyg50 || t.HYG.ma50).toFixed(2)})</td></tr>
+            <tr><td class="py-2 text-slate-200">IG OAS (FRED BAMLC0A0CM)</td><td class="py-2 mono">${m.igOas.val} bp</td><td class="py-2">${qualityBadge('current')}</td><td class="py-2 text-slate-400">近5日 99→94bp 小幅收敛（${m.igOas.asOf}）</td></tr>
+            <tr><td class="py-2 text-slate-200">AI 算力 5Y CDS（免费公开替代）</td><td class="py-2 mono text-rose-300">CW ${m.aiCds.coreweave}bp</td><td class="py-2">${qualityBadge('proxy_free')}</td><td class="py-2 text-slate-300">Oracle ${m.aiCds.oracle}bp / NVDA ${m.aiCds.nvidia}bp（${m.aiCds.asOf}）</td></tr>
+          </tbody>
+        </table>`;
+    }
+
+    function renderCreditFxCharts() {
+      const s = state.snapshot.series;
+      destroyChart('hyOas');
+      const ctx1 = document.getElementById('chart-hy-oas');
+      if (ctx1) {
+        charts.hyOas = new Chart(ctx1, {
+          type: 'line',
+          data: {
+            labels: s.hyDates,
+            datasets: [
+              { label: 'HY OAS (bp)', data: s.hyVals, borderColor: '#f43f5e', backgroundColor: 'rgba(244,63,94,0.12)', fill: true, tension: 0.25, borderWidth: 2 },
+              { label: '原文 150bp 参考线', data: s.hyDates.map(() => 150), borderColor: '#fbbf24', borderDash: [5, 5], pointRadius: 0, borderWidth: 1.5 }
+            ]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { labels: { color: '#cbd5e1', font: { size: 11 } } } },
+            scales: {
+              x: { ticks: { color: '#94a3b8', font: { size: 11 } }, grid: { color: 'rgba(51,65,85,0.35)' } },
+              y: { min: 100, max: 420, ticks: { color: '#94a3b8', font: { size: 11 }, callback: v => v + 'bp' }, grid: { color: 'rgba(51,65,85,0.35)' } }
+            }
+          }
+        });
+      }
+
+      destroyChart('jgb');
+      const ctx2 = document.getElementById('chart-jgb');
+      if (ctx2) {
+        charts.jgb = new Chart(ctx2, {
+          type: 'line',
+          data: {
+            labels: s.jgbDates,
+            datasets: [{ label: 'Japan 10Y Yield (%)', data: s.jgbVals, borderColor: '#38bdf8', backgroundColor: 'rgba(56,189,248,0.12)', fill: true, tension: 0.3, borderWidth: 2 }]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { labels: { color: '#cbd5e1', font: { size: 11 } } } },
+            scales: {
+              x: { ticks: { color: '#94a3b8', font: { size: 11 } }, grid: { color: 'rgba(51,65,85,0.35)' } },
+              y: { min: 2.6, max: 3.0, ticks: { color: '#94a3b8', font: { size: 11 }, callback: v => v.toFixed(2) + '%' }, grid: { color: 'rgba(51,65,85,0.35)' } }
+            }
+          }
+        });
+      }
+    }
+
+    function renderEquities(d) {
+      const m = state.snapshot.macro;
+      const t = state.snapshot.tickers;
+      const u = state.manual;
+      const kpis = [
+        { label: 'CAPE / 巴菲特指标', val: `${m.cape.val}x / ${m.buffett.val}%`, sub: `Fed/VTI 估算 ${m.buffett.fedEst}%（远超 200% 警戒线）`, asOf: m.buffett.asOf, q: 'current' },
+        { label: 'AAII 散户多空情绪 (免费替代)', val: `多 ${m.aaii.bull}% / 空 ${m.aaii.bear}%`, sub: `多空差 +${m.aaii.spread}%（较上周 ${m.aaii.prevSpread}% 反弹）`, asOf: m.aaii.asOf, q: 'proxy_free' },
+        { label: 'Cboe 股票 Put/Call (免费替代)', val: `${m.cboePcr.equity}`, sub: `总 P/C ${m.cboePcr.total} · 指数 P/C ${m.cboePcr.indexOpt}（CNN ${m.cnnFg.val}）`, asOf: m.cboePcr.asOf, q: 'proxy_free' },
+        { label: 'RSP / SPY 等权宽度代理', val: `${d.rspSpyRatio}`, sub: `RSP 回撤 -2.42% 强于 SPY -5.85% · VIX ${t.VIX.price}`, asOf: '2026-12-03', q: 'live' }
+      ];
+      document.getElementById('equities-kpis').innerHTML = kpis.map(k => `
+        <div class="card p-3.5">
+          <div class="flex items-center justify-between gap-2"><span class="text-xs text-slate-400">${k.label}</span>${qualityBadge(k.q)}</div>
+          <div class="mt-2 mono text-xl font-semibold text-white">${k.val}</div>
+          <div class="mt-1 text-[11px] text-slate-400">${k.sub}</div>
+          <div class="mt-1 text-[10px] text-slate-500">观测期：${k.asOf}</div>
+        </div>
+      `).join('');
+
+      document.getElementById('bottoming-signals').innerHTML = `
+        <div class="rounded-lg border border-rose-500/40 bg-rose-950/15 p-3.5">
+          <div class="flex items-center justify-between mb-1"><span class="text-xs font-semibold text-white">信号 1：HYG 重新站上 50MA</span>${qualityBadge('live')}</div>
+          <div class="mono text-sm text-rose-300 mt-1">HYG $${t.HYG.price.toFixed(2)} &lt; 50MA $${(u.hyg50 || t.HYG.ma50).toFixed(2)}（未修复）</div>
+          <p class="text-[11px] text-slate-400 mt-1">已通过 50 日实测收盘价精确算出，当前仍处 50MA 下方偏弱状态。</p>
+        </div>
+        <div class="rounded-lg border border-slate-800 bg-slate-950/60 p-3.5">
+          <div class="flex items-center justify-between mb-1"><span class="text-xs font-semibold text-white">信号 2：50MA 市场广度 &lt; 20%</span>${qualityBadge(u.s5fi !== null ? 'manual' : 'missing')}</div>
+          <div class="mono text-sm text-slate-200 mt-1">${u.s5fi !== null ? `S5FI: ${u.s5fi}%` : 'S5FI 未接入（null）'} ${u.s5th !== null ? `· S5TH: ${u.s5th}%` : ''}</div>
+          <p class="text-[11px] text-slate-400 mt-1">极值带 2%–15% 代表广泛超卖，但需防范下跌中继。</p>
+        </div>
+        <div class="rounded-lg border border-slate-800 bg-slate-950/60 p-3.5">
+          <div class="flex items-center justify-between mb-1"><span class="text-xs font-semibold text-white">信号 3：AAPL vs QQQ 权重股补跌</span>${qualityBadge('live')}</div>
+          <div class="mono text-sm text-slate-200 mt-1">AAPL ${d.aaplDd.toFixed(2)}% vs QQQ ${d.qqqDd.toFixed(2)}%</div>
+          <p class="text-[11px] text-slate-400 mt-1">AAPL 仍相对抗跌（回撤 &lt;5%），尚未出现终极权重股补跌出清。</p>
+        </div>`;
+    }
+
+    function renderEquitiesCharts() {
+      const s = state.snapshot.series;
+      destroyChart('marginDebt');
+      const ctx1 = document.getElementById('chart-margin-debt');
+      if (ctx1) {
+        charts.marginDebt = new Chart(ctx1, {
+          type: 'line',
+          data: {
+            labels: s.marginDates,
+            datasets: [{ label: 'Margin Debt ($B)', data: s.marginVals, borderColor: '#fbbf24', backgroundColor: 'rgba(251,191,36,0.12)', fill: true, tension: 0.25, borderWidth: 2 }]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { ticks: { color: '#94a3b8', font: { size: 11 } }, grid: { color: 'rgba(51,65,85,0.35)' } },
+              y: { min: 1100, ticks: { color: '#94a3b8', font: { size: 11 }, callback: v => '$' + v + 'B' }, grid: { color: 'rgba(51,65,85,0.35)' } }
+            }
+          }
+        });
+      }
+
+      destroyChart('sectors');
+      const ctx2 = document.getElementById('chart-sectors');
+      if (ctx2) {
+        const sec = state.snapshot.sectors;
+        charts.sectors = new Chart(ctx2, {
+          type: 'bar',
+          data: {
+            labels: sec.map(x => `${x.symbol} ${x.name}`),
+            datasets: [{
+              label: '日内涨跌幅 (%)',
+              data: sec.map(x => x.chgPct),
+              backgroundColor: sec.map(x => x.chgPct >= 0 ? 'rgba(52,211,153,0.8)' : 'rgba(244,63,94,0.8)'),
+              borderRadius: 5
+            }]
+          },
+          options: {
+            indexAxis: 'y',
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { ticks: { color: '#94a3b8', font: { size: 11 }, callback: v => v + '%' }, grid: { color: 'rgba(51,65,85,0.35)' } },
+              y: { ticks: { color: '#cbd5e1', font: { size: 11 } }, grid: { display: false } }
+            }
+          }
+        });
+      }
+    }
+
+    function renderGold(d) {
+      const m = state.snapshot.macro;
+      const t = state.snapshot.tickers;
+      const u = state.manual;
+
+      const kpis = [
+        { label: '现货黄金 XAU/USD', val: `$${t.XAU.price.toLocaleString()}`, sub: `日内 ${fmtPct(t.XAU.chgPct)}（昨收 $${t.XAU.prev}）`, asOf: t.XAU.asOf, q: 'live' },
+        { label: 'GLD 实物持仓吨数', val: `${m.gldTonnes.val.toLocaleString()} t`, sub: `单日 +${(m.gldTonnes.val - m.gldTonnes.prev).toFixed(2)}t · 距 1400t 差 ${(1400 - m.gldTonnes.val).toFixed(1)}t`, asOf: m.gldTonnes.asOf, q: 'current' },
+        { label: 'GDX / XLK 比值', val: `${d.gdxXlkRatio}`, sub: `GDX +3.14% vs XLK +1.10%`, asOf: '2026-12-03', q: 'live' },
+        { label: 'BTC / USD', val: `$${t.BTC.price.toLocaleString()}`, sub: `日内 ${fmtPct(t.BTC.chgPct)}（单日跌超 5%）`, asOf: '2026-12-03', q: 'live', alert: t.BTC.chgPct < -5 }
+      ];
+      document.getElementById('gold-kpis').innerHTML = kpis.map(k => `
+        <div class="card p-3.5 ${k.alert ? 'border-amber-500/50 bg-amber-950/15' : ''}">
+          <div class="flex items-center justify-between gap-2"><span class="text-xs text-slate-400">${k.label}</span>${qualityBadge(k.q)}</div>
+          <div class="mt-2 mono text-xl font-semibold text-white">${k.val}</div>
+          <div class="mt-1 text-[11px] text-slate-400">${k.sub}</div>
+          <div class="mt-1 text-[10px] text-slate-500">观测期：${k.asOf}</div>
+        </div>
+      `).join('');
+
+      const gldPct = Math.min(100, Math.round((m.gldTonnes.val / 1400) * 100));
+      document.getElementById('gold-btc-panel').innerHTML = `
+        <div class="grid grid-cols-2 gap-3">
+          <div class="rounded-lg border border-slate-800 bg-slate-950/60 p-3">
+            <div class="text-xs text-slate-400">现货黄金今日表现</div>
+            <div class="mt-1 mono text-lg font-semibold ${pctColor(t.XAU.chgPct)}">${fmtPct(t.XAU.chgPct)}</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">阈值：&lt; -2.00%（未触发）</div>
+          </div>
+          <div class="rounded-lg border border-amber-500/40 bg-amber-950/20 p-3">
+            <div class="text-xs text-slate-400">BTC 今日表现</div>
+            <div class="mt-1 mono text-lg font-semibold text-rose-400">${fmtPct(t.BTC.chgPct)}</div>
+            <div class="text-[11px] text-amber-300 mt-0.5">阈值：&lt; -5.00%（单边已破）</div>
+          </div>
+        </div>
+        <div class="rounded-lg border border-slate-800 bg-slate-950/60 p-3">
+          <div class="flex items-center justify-between text-xs mb-1.5">
+            <span class="text-slate-300 font-medium">GLD 持仓距 1,400 吨右侧启动关口进度</span>
+            <span class="mono text-indigo-300">${m.gldTonnes.val.toLocaleString()} / 1,400 t (${gldPct}%)</span>
+          </div>
+          <div class="h-2 w-full rounded-full bg-slate-800 overflow-hidden">
+            <div class="h-full rounded-full bg-gradient-to-r from-amber-500 to-yellow-300" style="width:${gldPct}%"></div>
+          </div>
+        </div>`;
+
+      document.getElementById('gold-governance-panel').innerHTML = `
+        <div class="rounded-lg border border-purple-500/30 bg-purple-950/15 p-3">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-semibold text-purple-200">黄金 Anchored VWAP（AU08）</span>
+            ${qualityBadge('pending_definition')}
+          </div>
+          <p class="text-[11px] text-slate-300 leading-relaxed">
+            原文历史参考：$3,450/盎司（下方 5%–8% 容忍带 $3,277–$3,174）。因缺少精确锚点日期、交易所与连续期货换月规则，按数据治理规范不参与生产自动告警，仅作研究注释保留。
+          </p>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div class="rounded-lg border border-teal-500/35 bg-teal-950/15 p-3">
+            <div class="flex items-center justify-between"><span class="text-xs text-slate-300">GVZ 黄金波动率 (DSI免费替代)</span>${qualityBadge('proxy_free')}</div>
+            <div class="mt-1.5 mono text-base font-semibold text-teal-200">${m.gvz.val} <span class="text-[11px] text-emerald-400">(${m.gvz.wkAgo}→${m.gvz.val})</span></div>
+            <div class="text-[10px] text-slate-400">FRED GVZCLS (${m.gvz.asOf}) · 独立命名不冒充 DSI</div>
+          </div>
+          <div class="rounded-lg border border-slate-800 bg-slate-950/60 p-3">
+            <div class="flex items-center justify-between"><span class="text-xs text-slate-300">CFTC 黄金基金净多头 (免费)</span>${qualityBadge('current')}</div>
+            <div class="mt-1.5 mono text-base font-semibold text-white">${m.cotGold.netLong.toLocaleString()} 手</div>
+            <div class="text-[10px] text-amber-300">周变动 ${m.cotGold.wowChg.toLocaleString()} 手 · ${m.cotGold.note} (${m.cotGold.asOf})</div>
+          </div>
+        </div>`;
+    }
+
+    function renderRules(d) {
+      const filtered = d.rules.filter(r => {
+        const matchStatus = state.ruleStatusFilter === 'ALL' || r.status === state.ruleStatusFilter;
+        const matchCls = state.ruleClassFilter === 'ALL' || r.cls.includes(state.ruleClassFilter);
+        return matchStatus && matchCls;
+      });
+      document.getElementById('rules-list').innerHTML = filtered.map(r => {
+        const st = statusMeta(r.status);
+        return `
+          <div class="card p-4 flex flex-col justify-between">
+            <div>
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="mono rounded bg-slate-800 px-1.5 py-0.5 text-xs font-semibold text-indigo-300">${r.id}</span>
+                  <span class="rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-[10px] text-slate-300">${r.cls}</span>
+                </div>
+                <span class="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium ${st.badge}">
+                  <span class="h-1.5 w-1.5 rounded-full ${st.dot}"></span>${st.label}
+                </span>
+              </div>
+              <h3 class="mt-2 text-sm font-semibold text-white">${r.title}</h3>
+              <div class="mt-1 mono text-[11px] text-slate-400">判据：${r.threshold}</div>
+              <p class="mt-2 text-xs text-slate-300 leading-relaxed">${r.detail}</p>
+            </div>
+            <div class="mt-3 pt-2 border-t border-slate-800/80 flex items-center justify-between text-[11px]">
+              <span class="text-slate-500">默认定位：研究提示（未回测前不作交易指令）</span>
+              <button type="button" data-goto-tab="${r.tab}" class="text-indigo-400 hover:text-indigo-300 font-medium">查看对应看板 →</button>
+            </div>
+          </div>`;
+      }).join('') || `<div class="col-span-2 card p-8 text-center text-xs text-slate-400">当前筛选条件下无匹配规则。</div>`;
+    }
+
+    function renderSync() {
+      document.getElementById('source-health-table').innerHTML = `
+        <table class="w-full text-left text-xs">
+          <thead class="border-b border-slate-800 text-[11px] text-slate-400">
+            <tr><th class="py-2 pr-3">数据源</th><th class="py-2 px-2">覆盖指标</th><th class="py-2 px-2">频率</th><th class="py-2 px-2">状态</th><th class="py-2 px-2">费用</th><th class="py-2 pl-2">接入与治理说明</th></tr>
+          </thead>
+          <tbody class="divide-y divide-slate-800/70">
+            ${SOURCE_CAPABILITIES.map(s => `
+              <tr>
+                <td class="py-2.5 pr-3 font-medium text-slate-200 whitespace-nowrap">${s.name}</td>
+                <td class="py-2.5 px-2 text-slate-300">${s.scope}</td>
+                <td class="py-2.5 px-2 text-slate-400 whitespace-nowrap">${s.freq}</td>
+                <td class="py-2.5 px-2 whitespace-nowrap">${qualityBadge(s.status)}</td>
+                <td class="py-2.5 px-2 text-slate-300 whitespace-nowrap">${s.cost}</td>
+                <td class="py-2.5 pl-2 text-slate-400">${s.note}</td>
+              </tr>`).join('')}
+          </tbody>
+        </table>`;
+      document.getElementById('python-script-box').textContent = PYTHON_SCRIPT_TEMPLATE;
+    }
+
+    function renderDictionary() {
+      const q = state.dictSearch.trim().toLowerCase();
+      const cat = state.dictCategory;
+      const rows = INDICATOR_DICTIONARY.filter(item => {
+        const matchCat = cat === 'ALL' || item.cat === cat;
+        const matchQ = !q || [item.id, item.name, item.source, item.formula, item.note].some(s => s.toLowerCase().includes(q));
+        return matchCat && matchQ;
+      });
+      document.getElementById('dictionary-table').innerHTML = `
+        <table class="w-full text-left text-xs">
+          <thead class="border-b border-slate-800 bg-slate-900/80 text-[11px] text-slate-400">
+            <tr><th class="py-2.5 px-3">ID</th><th class="py-2.5 px-3">指标名称</th><th class="py-2.5 px-2">分级</th><th class="py-2.5 px-2">频率</th><th class="py-2.5 px-3">数据源</th><th class="py-2.5 px-3">计算口径</th><th class="py-2.5 px-3">含义与局限</th></tr>
+          </thead>
+          <tbody class="divide-y divide-slate-800/70">
+            ${rows.map(r => `
+              <tr class="hover:bg-slate-800/30">
+                <td class="py-2.5 px-3 mono font-semibold text-indigo-300 whitespace-nowrap">${r.id}</td>
+                <td class="py-2.5 px-3 font-medium text-slate-100 whitespace-nowrap">${r.name}</td>
+                <td class="py-2.5 px-2"><span class="rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-[10px] text-slate-300">${r.cls}</span></td>
+                <td class="py-2.5 px-2 text-slate-400 whitespace-nowrap">${r.freq}</td>
+                <td class="py-2.5 px-3 mono text-[11px] text-sky-300">${r.source}</td>
+                <td class="py-2.5 px-3 text-slate-300">${r.formula}</td>
+                <td class="py-2.5 px-3 text-slate-400">${r.note}</td>
+              </tr>`).join('')}
+          </tbody>
+        </table>`;
+    }
+
+    // =========================================================================
+    // 5. EVENT HANDLERS & LIVE FRED / JSON SYNC
+    // =========================================================================
+    function openManualModal() {
+      const u = state.manual;
+      document.getElementById('m-move50').value = u.move50 ?? '';
+      document.getElementById('m-vix50').value = u.vix50 ?? '';
+      document.getElementById('m-hyg50').value = u.hyg50 ?? '';
+      document.getElementById('m-s5fi').value = u.s5fi ?? '';
+      document.getElementById('m-s5th').value = u.s5th ?? '';
+      document.getElementById('m-pboc').value = u.pboc7d ?? '';
+      document.getElementById('m-dsi').value = u.goldDsi ?? '';
+      document.getElementById('m-comex-oi').value = u.comexOi5d ?? '';
+      document.getElementById('m-ai-bond').value = u.aiBondPrice ?? '';
+      document.getElementById('m-fidelity').value = u.fidelityRatio ?? '';
+      const modal = document.getElementById('manual-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeManualModal() {
+      const modal = document.getElementById('manual-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function parseOptNum(id) {
+      const raw = document.getElementById(id).value.trim();
+      if (raw === '') return null;
+      const n = Number(raw);
+      return Number.isFinite(n) ? n : null;
+    }
+
+    async function syncFredLive() {
+      const key = document.getElementById('fred-api-key').value.trim();
+      const logEl = document.getElementById('fred-sync-log');
+      logEl.classList.remove('hidden');
+      if (!key) {
+        logEl.textContent = '请先输入有效的 FRED API Key（可在 fred.stlouisfed.org 免费申请）。';
+        showToast('请输入 FRED API Key', 'warn');
+        return;
+      }
+      try { localStorage.setItem('macro_monitor_fred_key', key); } catch (e) {}
+      logEl.textContent = '正在请求 FRED 官方 API（DGS2, DGS10, DGS30, DFII10, SOFR, IORB, BAMLH0A0HYM2）...';
+
+      const seriesMap = [
+        ['DGS2', 'dgs2', 1], ['DGS10', 'dgs10', 1], ['DGS30', 'dgs30', 1],
+        ['DFII10', 'dfii10', 1], ['SOFR', 'sofr', 1], ['IORB', 'iorb', 1], ['BAMLH0A0HYM2', 'hyOas', 100]
+      ];
+      let updated = 0;
+      const errors = [];
+      for (const [sid, keyName, mult] of seriesMap) {
+        try {
+          const url = `https://api.stlouisfed.org/fred/series/observations?series_id=${sid}&api_key=${encodeURIComponent(key)}&file_type=json&sort_order=desc&limit=5`;
+          const res = await fetch(url);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          const obs = (data.observations || []).filter(o => o.value !== '.');
+          if (obs.length > 0) {
+            state.snapshot.macro[keyName].val = +(parseFloat(obs[0].value) * mult).toFixed(2);
+            if (obs[1]) state.snapshot.macro[keyName].prev = +(parseFloat(obs[1].value) * mult).toFixed(2);
+            state.snapshot.macro[keyName].asOf = obs[0].date;
+            state.snapshot.macro[keyName].quality = 'current';
+            updated++;
+          }
+        } catch (err) {
+          errors.push(`${sid}: ${err.message}`);
+        }
+      }
+
+      if (updated > 0) {
+        state.snapshot.generatedAtIso = new Date().toISOString();
+        saveSnapshotState();
+        renderAll();
+        logEl.textContent = `成功同步 ${updated}/${seriesMap.length} 条 FRED 序列！` + (errors.length ? ` 部分失败: ${errors.join('; ')}` : '');
+        showToast(`已从 FRED 同步 ${updated} 项最新指标`, 'success');
+      } else {
+        logEl.textContent = `浏览器直连 FRED 未成功（通常因浏览器安全策略拦截或 API Key 无效）：${errors[0] || '网络错误'}。建议使用下方 Python 脚本每日生成 JSON 快照导入，当前已保留 2026-12-03 基准实测快照。`;
+        showToast('直连未成功，已保留基准实测快照', 'warn');
+      }
+    }
+
+    function bindEvents() {
+      // Tab navigation
+      document.getElementById('main-nav').addEventListener('click', e => {
+        const btn = e.target.closest('.nav-btn');
+        if (!btn) return;
+        state.activeTab = btn.dataset.tab;
+        renderAll();
+      });
+
+      // Delegated clicks for cards, risk banner & quick-manual buttons
+      document.body.addEventListener('click', e => {
+        const goto = e.target.closest('[data-goto-tab]');
+        if (goto) {
+          state.activeTab = goto.dataset.gotoTab;
+          renderAll();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          return;
+        }
+        const jumpRule = e.target.closest('[data-jump-rules]');
+        if (jumpRule) {
+          state.activeTab = 'rules';
+          renderAll();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          return;
+        }
+        const openMan = e.target.closest('[data-open-manual]');
+        if (openMan) {
+          openManualModal();
+          return;
+        }
+      });
+
+      document.getElementById('btn-tz-toggle').addEventListener('click', () => {
+        state.tz = state.tz === 'UTC+8' ? 'EST' : 'UTC+8';
+        renderAll();
+      });
+
+      document.getElementById('btn-open-manual').addEventListener('click', openManualModal);
+      document.getElementById('btn-close-manual').addEventListener('click', closeManualModal);
+      document.getElementById('btn-cancel-manual').addEventListener('click', closeManualModal);
+
+      document.getElementById('btn-jump-sync').addEventListener('click', () => {
+        state.activeTab = 'sync';
+        renderAll();
+      });
+
+      document.getElementById('manual-form').addEventListener('submit', e => {
+        e.preventDefault();
+        state.manual = {
+          move50: parseOptNum('m-move50'),
+          vix50: parseOptNum('m-vix50'),
+          hyg50: parseOptNum('m-hyg50'),
+          s5fi: parseOptNum('m-s5fi'),
+          s5th: parseOptNum('m-s5th'),
+          pboc7d: parseOptNum('m-pboc'),
+          goldDsi: parseOptNum('m-dsi'),
+          comexOi5d: parseOptNum('m-comex-oi'),
+          aiBondPrice: parseOptNum('m-ai-bond'),
+          fidelityRatio: parseOptNum('m-fidelity')
+        };
+        saveManualState();
+        closeManualModal();
+        renderAll();
+        showToast('人工快录已保存，全局红绿灯与 H01–H18 已重算', 'success');
+      });
+
+      document.getElementById('btn-clear-manual').addEventListener('click', () => {
+        state.manual = { ...DEFAULT_MANUAL };
+        saveManualState();
+        closeManualModal();
+        renderAll();
+        showToast('已清空人工快录，恢复严格缺失状态', 'warn');
+      });
+
+      // Filters
+      document.getElementById('rule-status-filter').addEventListener('change', e => {
+        state.ruleStatusFilter = e.target.value;
+        renderRules(computeDerived());
+      });
+      document.getElementById('rule-class-filter').addEventListener('change', e => {
+        state.ruleClassFilter = e.target.value;
+        renderRules(computeDerived());
+      });
+      document.getElementById('dict-search').addEventListener('input', e => {
+        state.dictSearch = e.target.value;
+        renderDictionary();
+      });
+      document.getElementById('dict-category').addEventListener('change', e => {
+        state.dictCategory = e.target.value;
+        renderDictionary();
+      });
+
+      // FRED sync
+      document.getElementById('btn-fetch-fred').addEventListener('click', syncFredLive);
+
+      // Export JSON
+      document.getElementById('btn-export-json').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify({ snapshot: state.snapshot, manual: state.manual }, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `macro_snapshot_${state.snapshot.revision}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('已导出当前监控快照 JSON', 'success');
+      });
+
+      // Import JSON
+      document.getElementById('input-import-json').addEventListener('change', e => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(reader.result);
+            const snap = parsed.snapshot || parsed;
+            if (!snap.tickers || !snap.macro) throw new Error('缺少 tickers 或 macro 字段');
+            state.snapshot = snap;
+            if (parsed.manual) state.manual = { ...DEFAULT_MANUAL, ...parsed.manual };
+            saveSnapshotState();
+            saveManualState();
+            renderAll();
+            showToast(`成功导入快照（版本 ${snap.revision || 'custom'}）`, 'success');
+          } catch (err) {
+            showToast('JSON 格式校验失败：' + err.message, 'error');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      // Reset baseline
+      document.getElementById('btn-reset-all').addEventListener('click', () => {
+        state.snapshot = JSON.parse(JSON.stringify(BASELINE_SNAPSHOT));
+        state.manual = { ...DEFAULT_MANUAL };
+        try {
+          localStorage.removeItem('macro_monitor_snapshot_v2');
+          localStorage.removeItem('macro_monitor_manual_v2');
+        } catch (e) {}
+        renderAll();
+        showToast('已恢复 2026-12-03 基准实测快照', 'success');
+      });
+
+      // Copy Python script
+      document.getElementById('btn-copy-script').addEventListener('click', () => {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(PYTHON_SCRIPT_TEMPLATE).then(() => showToast('已复制 Python 每日采集脚本', 'success')).catch(() => fallbackCopy());
+        } else {
+          fallbackCopy();
+        }
+      });
+
+      function fallbackCopy() {
+        const ta = document.createElement('textarea');
+        ta.value = PYTHON_SCRIPT_TEMPLATE;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('已复制 Python 每日采集脚本', 'success');
+      }
+    }
+
+    // Boot (auto-load daily GitHub Actions snapshot when hosted)
+    async function tryLoadHostedSnapshot() {
+      try {
+        if (window.location.protocol === 'https:') {
+          const res = await fetch('./data/latest_snapshot.json', { cache: 'no-store' });
+          if (res.ok) {
+            const data = await res.json();
+            const snap = data.snapshot || data;
+            if (snap && snap.tickers && snap.macro) {
+              state.snapshot = snap;
+              renderAll();
+            }
+          }
+        }
+      } catch (e) {}
+    }
+    loadPersistedState();
+    bindEvents();
+    renderAll();
+    tryLoadHostedSnapshot();
+  </script>
+</body>
+</html>

@@ -1,0 +1,4 @@
+yfinance>=0.2.50
+pandas>=2.2.0
+requests>=2.32.0
+akshare>=1.14.0
