@@ -2007,7 +2007,7 @@ if __name__ == "__main__":
             const data = await res.json();
             const snap = data.snapshot || data;
             if (snap && snap.tickers && snap.macro) {
-              const base = clone(DEFAULT_SNAPSHOT);
+              const base = JSON.parse(JSON.stringify(BASELINE_SNAPSHOT));
               const mergedTickers = { ...base.tickers };
               for (const [k, v] of Object.entries(snap.tickers)) {
                 mergedTickers[k] = { ...(mergedTickers[k] || {}), ...v };
