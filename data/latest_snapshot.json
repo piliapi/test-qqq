@@ -306,21 +306,117 @@
     }
   },
   "gating": {
-    "v4_a1b_credit": {
+    "schema_version": "1.0.0",
+    "signal_close_date": "2026-12-09",
+    "effective_intraday_date": "2026-12-10",
+    "l_a1b_credit": {
       "hyg_lt_ma50": true,
       "hyg_ief_lt_ma50": true,
-      "credit_pillar_on": true
+      "v4_a1b_credit": true,
+      "stress_count": 1
     },
     "terbos_b4": {
       "hyg_ief_lt_ma50": true,
       "lqd_ief_lt_ma50": true,
       "b4_halve_tb_long": true
     },
-    "fusion_c3": {
-      "vix9d_vix_ratio": 1.0107,
-      "c3_w_gt": 0.25
+    "vol_gamma_diag": {
+      "vix": 20.73,
+      "vix3m": 22.08,
+      "vix_expected_daily_move_pct": 1.295625,
+      "term_inverted": false,
+      "vix9d_vix_ratio": 1.04631,
+      "short_gamma_spike": true
+    },
+    "calendar": {
+      "is_fomc_win": false,
+      "is_cpi_day": false,
+      "is_nfp_day": false,
+      "is_macro_event_day": false,
+      "is_tom_window": false
     }
   },
   "revision": "2026.12.10-auto",
-  "generatedAtIso": "2026-12-10T10:34:28.608881Z"
+  "generatedAtIso": "2026-12-10T10:34:28.608881Z",
+  "macro_state": {
+    "schema_version": "1.0.0",
+    "signal_close_date": "2026-12-09",
+    "effective_intraday_date": "2026-12-10",
+    "data_lineage": {
+      "L1_zero_lag_close": "2026-12-09",
+      "L2_fred_lag_sessions": 2,
+      "L2_gld_holdings_lag_sessions": 1,
+      "L3_advisory_only": [
+        "fed_net_liq_b"
+      ]
+    },
+    "vol_gamma": {
+      "vix": 20.73,
+      "vix3m": 22.08,
+      "vix9d": 21.69,
+      "vix1d": 22.54,
+      "move": 93.5121,
+      "vix_expected_daily_move_pct": 1.295625,
+      "vix_median252": 17.37,
+      "vix_le_median252": false,
+      "term_inverted": false,
+      "short_gamma_spike": true,
+      "vix9d_vix_ratio": 1.04631,
+      "vix_pct252": 0.805556,
+      "move_pct252": 0.78373,
+      "dual_vol_alert": false,
+      "dual_vol_pct252": 0.78373
+    },
+    "credit_rate": {
+      "hyg_lt_ma50": true,
+      "hyg_ief_lt_ma50": true,
+      "lqd_ief_lt_ma50": true,
+      "b4_credit_filter": true,
+      "v4_a1b_credit": true,
+      "ief_lt_ma50": false,
+      "hy_oas": 3.63,
+      "hy_oas_chg20": 0.21,
+      "hy_oas_z63": 0.734341,
+      "dfii10": 2.89,
+      "dfii10_chg20": 0.26,
+      "dfii10_z63": 1.100441,
+      "dgs2": 4.79,
+      "dgs10": 5.01
+    },
+    "breadth_cycle": {
+      "sp500_above_50": 0.579158,
+      "r2000_above_50": 0.343074,
+      "v4_stress_count": 1,
+      "spy_gt_ma20": false,
+      "spy_gt_ma50": false
+    },
+    "liquidity_fx": {
+      "usdjpy_hv20_pct252": 0.218254,
+      "gvz_pct252": 0.748016,
+      "cadjpy_stress": false,
+      "sofr_iorb_stress_non_qend": false,
+      "cross_asset_deleveraging": false
+    },
+    "calendar": {
+      "is_fomc_win": false,
+      "is_cpi_day": false,
+      "is_nfp_day": false,
+      "is_macro_event_day": false,
+      "is_tom_window": false
+    },
+    "advisory_l3": {
+      "fed_net_liq_b": 5774.387
+    },
+    "override": {
+      "level": "NORMAL",
+      "equity_scale": 1.0,
+      "max_gross_leverage": 1.35,
+      "gold_min_floor": 0.0,
+      "allow_leveraged_etf": false,
+      "is_active": false,
+      "effective_from": "2026-01-01",
+      "expires_at": "2026-12-31"
+    }
+  },
+  "macroStateSyncedAtIso": "2026-12-10T16:01:48.465878Z"
 }

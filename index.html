@@ -124,6 +124,21 @@
   <main class="mx-auto max-w-7xl px-3 sm:px-6 py-5">
     <!-- TAB 1: OVERVIEW -->
     <section id="tab-overview" class="tab-panel space-y-5">
+      <!-- Unified MacroStateSnapshot Diagnostic Panel (P0 Single Source of Truth) -->
+      <div id="macro-state-card" class="card p-4 sm:p-5">
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="text-sm sm:text-base font-semibold text-white">统一宏观门控快照（MacroStateSnapshot · 只读诊断）</h2>
+              <span id="ms-schema-badge" class="rounded bg-indigo-500/15 px-1.5 py-0.5 text-[10px] font-medium text-indigo-300 border border-indigo-500/30">v1.0.0 · PIT 同源</span>
+            </div>
+            <p id="ms-timestamps" class="text-xs text-slate-400 mt-0.5">等待加载 latest_snapshot.json 同源宏观快照...</p>
+          </div>
+          <div id="ms-lineage-badges" class="flex flex-wrap items-center gap-1.5 text-[10px]"></div>
+        </div>
+        <div id="macro-state-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+      </div>
+
       <!-- Multi-Label Market Regime Matrix -->
       <div class="card p-4 sm:p-5">
         <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -1120,7 +1135,113 @@ if __name__ == "__main__":
       }
     }
 
+    function renderMacroStatePanel() {
+      const ms = state.snapshot && state.snapshot.macro_state;
+      const tsEl = document.getElementById('ms-timestamps');
+      const lineageEl = document.getElementById('ms-lineage-badges');
+      const gridEl = document.getElementById('macro-state-grid');
+      if (!tsEl || !lineageEl || !gridEl) return;
+
+      if (!ms) {
+        tsEl.textContent = '当前为本地基线预览；托管于 GitHub Pages 或运行 publish_macro_snapshot.py 后自动加载同源 MacroStateSnapshot。';
+        lineageEl.innerHTML = '';
+        gridEl.innerHTML = '';
+        return;
+      }
+
+      const badge = (label, active, activeCls = 'border-rose-500/40 bg-rose-500/15 text-rose-300', idleCls = 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300') =>
+        `<span class="inline-flex items-center rounded border px-1.5 py-0.5 text-[10px] font-medium ${active ? activeCls : idleCls}">${label}</span>`;
+      const fmtNum = (v, d = 2, suffix = '') => (v === null || v === undefined || Number.isNaN(Number(v))) ? '—' : `${Number(v).toFixed(d)}${suffix}`;
+      const fmtPct100 = (v, d = 1) => (v === null || v === undefined || Number.isNaN(Number(v))) ? '—' : `${(Number(v) * 100).toFixed(d)}%`;
+
+      const lin = ms.data_lineage || {};
+      tsEl.innerHTML = `收盘信号日 (T)：<span class="mono text-slate-200">${ms.signal_close_date || '—'}</span> <span class="mx-1.5 text-slate-600">→</span> 日内生效日 (T+1)：<span class="mono text-sky-300 font-medium">${ms.effective_intraday_date || '—'}</span>`;
+      lineageEl.innerHTML = [
+        `<span class="rounded border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-emerald-300">L1 0滞后: ${lin.L1_zero_lag_close || '—'}</span>`,
+        `<span class="rounded border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 text-sky-300">L2 FRED: shift(${lin.L2_fred_lag_sessions ?? 2})</span>`,
+        `<span class="rounded border border-slate-600 bg-slate-800/80 px-2 py-0.5 text-slate-300">L3 净流动性: 仅参考</span>`
+      ].join('');
+
+      const vg = ms.vol_gamma || {};
+      const cr = ms.credit_rate || {};
+      const bc = ms.breadth_cycle || {};
+      const lf = ms.liquidity_fx || {};
+      const cal = ms.calendar || {};
+      const adv = ms.advisory_l3 || {};
+      const ov = ms.override || {};
+
+      gridEl.innerHTML = `
+        <div class="rounded-lg border border-slate-800 bg-slate-900/75 p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-white">波动与期限 (Vol / Gamma)</span>
+            ${badge(vg.term_inverted ? 'VIX 倒挂' : '期限顺挂', !!vg.term_inverted)}
+          </div>
+          <div class="grid grid-cols-2 gap-1.5 text-[11px]">
+            <div class="text-slate-400">VIX / VIX3M</div><div class="mono text-right text-slate-200">${fmtNum(vg.vix, 2)} / ${fmtNum(vg.vix3m, 2)}</div>
+            <div class="text-slate-400">VIX/16 预期日振幅</div><div class="mono text-right text-sky-300 font-medium">${fmtNum(vg.vix_expected_daily_move_pct, 2, '%')}</div>
+            <div class="text-slate-400">VIX9D / VIX</div><div class="mono text-right ${vg.short_gamma_spike ? 'text-amber-300' : 'text-slate-200'}">${fmtNum(vg.vix9d_vix_ratio, 3)}</div>
+            <div class="text-slate-400">VIX / MOVE 252D分位</div><div class="mono text-right text-slate-200">${fmtPct100(vg.vix_pct252, 0)} / ${fmtPct100(vg.move_pct252, 0)}</div>
+          </div>
+          <div class="flex flex-wrap gap-1 pt-1 border-t border-slate-800/80">
+            ${badge(vg.short_gamma_spike ? '短端负Gamma尖峰' : '短端平稳', !!vg.short_gamma_spike, 'border-amber-500/40 bg-amber-500/15 text-amber-300')}
+            ${badge(vg.dual_vol_alert ? '股债双波预警' : '双波正常', !!vg.dual_vol_alert)}
+          </div>
+        </div>
+
+        <div class="rounded-lg border border-slate-800 bg-slate-900/75 p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-white">信用与实际利率 (Credit / Rate)</span>
+            ${badge(cr.b4_credit_filter ? 'B4 信用走弱' : 'B4 正常', !!cr.b4_credit_filter, 'border-amber-500/40 bg-amber-500/15 text-amber-300')}
+          </div>
+          <div class="grid grid-cols-2 gap-1.5 text-[11px]">
+            <div class="text-slate-400">HY_OAS / 20D Z</div><div class="mono text-right text-slate-200">${fmtNum(cr.hy_oas, 2, '%')} / ${fmtNum(cr.hy_oas_z63, 2)}σ</div>
+            <div class="text-slate-400">DFII10 / 20D Z</div><div class="mono text-right text-slate-200">${fmtNum(cr.dfii10, 2, '%')} / ${fmtNum(cr.dfii10_z63, 2)}σ</div>
+            <div class="text-slate-400">DGS2 / DGS10</div><div class="mono text-right text-slate-200">${fmtNum(cr.dgs2, 2, '%')} / ${fmtNum(cr.dgs10, 2, '%')}</div>
+            <div class="text-slate-400">L策略 A1b 信用柱</div><div class="mono text-right ${cr.v4_a1b_credit ? 'text-rose-300' : 'text-emerald-300'}">${cr.v4_a1b_credit ? '触发' : '未触发'}</div>
+          </div>
+          <div class="flex flex-wrap gap-1 pt-1 border-t border-slate-800/80">
+            ${badge('HYG/IEF<MA50', !!cr.hyg_ief_lt_ma50, 'border-amber-500/40 bg-amber-500/15 text-amber-300', 'border-slate-700 bg-slate-800/60 text-slate-400')}
+            ${badge('LQD/IEF<MA50', !!cr.lqd_ief_lt_ma50, 'border-amber-500/40 bg-amber-500/15 text-amber-300', 'border-slate-700 bg-slate-800/60 text-slate-400')}
+          </div>
+        </div>
+
+        <div class="rounded-lg border border-slate-800 bg-slate-900/75 p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-white">广度与流动性 (Breadth / FX)</span>
+            ${badge(`L压力 ${bc.v4_stress_count ?? 0}/3`, (bc.v4_stress_count || 0) >= 2, 'border-rose-500/40 bg-rose-500/15 text-rose-300', (bc.v4_stress_count || 0) === 1 ? 'border-amber-500/40 bg-amber-500/15 text-amber-300' : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300')}
+          </div>
+          <div class="grid grid-cols-2 gap-1.5 text-[11px]">
+            <div class="text-slate-400">SP500 / R2000 &gt;MA50</div><div class="mono text-right text-slate-200">${fmtPct100(bc.sp500_above_50, 1)} / ${fmtPct100(bc.r2000_above_50, 1)}</div>
+            <div class="text-slate-400">SPY &gt; MA20 / MA50</div><div class="mono text-right text-slate-200">${bc.spy_gt_ma20 ? '上' : '下'} / ${bc.spy_gt_ma50 ? '上' : '下'}</div>
+            <div class="text-slate-400">USDJPY HV20 分位</div><div class="mono text-right text-slate-200">${fmtPct100(lf.usdjpy_hv20_pct252, 0)}</div>
+            <div class="text-slate-400">Fed 净流动性 (L3)</div><div class="mono text-right text-slate-300">${fmtNum(adv.fed_net_liq_b, 1, 'B')}</div>
+          </div>
+          <div class="flex flex-wrap gap-1 pt-1 border-t border-slate-800/80">
+            ${badge(lf.cross_asset_deleveraging ? '跨资产去杠杆' : '无踩踏信号', !!lf.cross_asset_deleveraging)}
+            ${badge(lf.sofr_iorb_stress_non_qend ? 'SOFR>IORB 紧张' : '资金面平稳', !!lf.sofr_iorb_stress_non_qend)}
+          </div>
+        </div>
+
+        <div class="rounded-lg border border-slate-800 bg-slate-900/75 p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-white">日历与人工覆盖 (T+1 生效)</span>
+            ${badge(`覆盖: ${ov.level || 'NORMAL'}`, !!ov.is_active, 'border-rose-500/40 bg-rose-500/15 text-rose-300', 'border-indigo-500/30 bg-indigo-500/10 text-indigo-300')}
+          </div>
+          <div class="grid grid-cols-2 gap-1.5 text-[11px]">
+            <div class="text-slate-400">FOMC 窗口 (T-1/T)</div><div class="mono text-right ${cal.is_fomc_win ? 'text-rose-300 font-medium' : 'text-slate-300'}">${cal.is_fomc_win ? '激活(禁空)' : '否'}</div>
+            <div class="text-slate-400">CPI / NFP 盘前日</div><div class="mono text-right text-slate-300">${cal.is_cpi_day ? 'CPI' : '—'} / ${cal.is_nfp_day ? 'NFP' : '—'}</div>
+            <div class="text-slate-400">TOM 月末月初窗</div><div class="mono text-right ${cal.is_tom_window ? 'text-amber-300' : 'text-slate-300'}">${cal.is_tom_window ? '是' : '否'}</div>
+            <div class="text-slate-400">权益系数 / 杠杆上限</div><div class="mono text-right text-slate-200">${fmtNum(ov.equity_scale, 2)} / ${fmtNum(ov.max_gross_leverage, 2, 'x')}</div>
+          </div>
+          <div class="flex flex-wrap gap-1 pt-1 border-t border-slate-800/80">
+            <span class="text-[10px] text-slate-400">有效期: ${ov.effective_from || '—'} ~ ${ov.expires_at || '—'}</span>
+          </div>
+        </div>
+      `;
+    }
+
     function renderAll() {
+      renderMacroStatePanel();
       const derived = computeDerived();
       const t = state.snapshot.tickers;
       const m = state.snapshot.macro;
@@ -2001,7 +2122,7 @@ if __name__ == "__main__":
     // Boot (auto-load daily GitHub Actions snapshot when hosted)
     async function tryLoadHostedSnapshot() {
       try {
-        if (window.location.protocol === 'https:') {
+        if (window.location.protocol === 'https:' || window.location.protocol === 'http:') {
           const res = await fetch('./data/latest_snapshot.json', { cache: 'no-store' });
           if (res.ok) {
             const data = await res.json();

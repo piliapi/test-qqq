@@ -82,7 +82,8 @@ def main():
         "VOO": "VOO", "QQQ": "QQQ", "SOXX": "SOXX", "SPY": "SPY", "IWM": "IWM",
         "RSP": "RSP", "AAPL": "AAPL", "HYG": "HYG", "LQD": "LQD", "IEF": "IEF",
         "XLK": "XLK", "XLP": "XLP",
-        "VIX": "^VIX", "VIX9D": "^VIX9D", "MOVE": "^MOVE", "DXY": "DX-Y.NYB", "XAU": "GC=F", "BTC": "BTC-USD",
+        "VIX": "^VIX", "VIX3M": "^VIX3M", "VIX9D": "^VIX9D", "VIX1D": "^VIX1D",
+        "MOVE": "^MOVE", "DXY": "DX-Y.NYB", "XAU": "GC=F", "BTC": "BTC-USD",
         "USDJPY": "JPY=X", "AUDUSD": "AUDUSD=X", "CADJPY": "CADJPY=X"
     }
     snap.setdefault("tickers", {})
@@ -113,7 +114,8 @@ def main():
     fred_map = [
         ("DGS2", "dgs2", 1), ("DGS10", "dgs10", 1), ("DGS30", "dgs30", 1),
         ("DFII10", "dfii10", 1), ("SOFR", "sofr", 1), ("IORB", "iorb", 1),
-        ("BAMLH0A0HYM2", "hyOas", 100), ("BAMLC0A0CM", "igOas", 100), ("GVZCLS", "gvz", 1), ("WTREGEN", "tga", 0.001)
+        ("BAMLH0A0HYM2", "hyOas", 100), ("BAMLC0A0CM", "igOas", 100), ("GVZCLS", "gvz", 1),
+        ("WTREGEN", "tga", 0.001), ("WALCL", "walcl", 0.001), ("RRPONTSYD", "rrp", 1),
     ]
     snap.setdefault("macro", {})
     for sid, key, mult in fred_map:
@@ -138,7 +140,7 @@ def main():
     except Exception as e:
         print(f"[WARN] SPDR GLD: {e}")
 
-    # Compute V4 A1b, TERBOS B4, and Fusion C3 gating status
+    # Diagnostic gating summary (read-only fallback when local MacroStateSnapshot is not merged)
     gating = {}
     if all(k in hist_closes for k in ("HYG", "LQD", "IEF")):
         hyg_s, lqd_s, ief_s = hist_closes["HYG"], hist_closes["LQD"], hist_closes["IEF"]
@@ -147,14 +149,20 @@ def main():
         lqd_ief = (lqd_s / ief_s).dropna()
         hyg_ief_lt = bool(hyg_ief.iloc[-1] < hyg_ief.tail(50).mean()) if len(hyg_ief) >= 50 else False
         lqd_ief_lt = bool(lqd_ief.iloc[-1] < lqd_ief.tail(50).mean()) if len(lqd_ief) >= 50 else False
-        gating["v4_a1b_credit"] = {"hyg_lt_ma50": hyg_lt, "hyg_ief_lt_ma50": hyg_ief_lt, "credit_pillar_on": hyg_lt and hyg_ief_lt}
+        gating["l_credit_proxy"] = {"hyg_lt_ma50": hyg_lt, "hyg_ief_lt_ma50": hyg_ief_lt, "credit_pillar_proxy_on": hyg_lt and hyg_ief_lt}
         gating["terbos_b4"] = {"hyg_ief_lt_ma50": hyg_ief_lt, "lqd_ief_lt_ma50": lqd_ief_lt, "b4_halve_tb_long": hyg_ief_lt and lqd_ief_lt}
-    if "VIX" in hist_closes and "VIX9D" in hist_closes:
+    if "VIX" in hist_closes:
         vix_last = float(hist_closes["VIX"].iloc[-1])
-        vix9d_last = float(hist_closes["VIX9D"].iloc[-1])
-        ratio = round(vix9d_last / vix_last, 4) if vix_last > 0 else None
-        c3_w = 0.25 if (ratio and ratio > 1.0) else (0.50 if (ratio and ratio < 0.85) else 0.75)
-        gating["fusion_c3"] = {"vix9d_vix_ratio": ratio, "c3_w_gt": c3_w}
+        vix_diag = {"vix": round(vix_last, 4), "vix_expected_daily_move_pct": round(vix_last / 16.0, 4)}
+        if "VIX3M" in hist_closes:
+            vix3m_last = float(hist_closes["VIX3M"].iloc[-1])
+            vix_diag["vix3m"] = round(vix3m_last, 4)
+            vix_diag["term_inverted"] = bool(vix_last > vix3m_last)
+        if "VIX9D" in hist_closes and vix_last > 0:
+            vix9d_last = float(hist_closes["VIX9D"].iloc[-1])
+            vix_diag["vix9d_vix_ratio"] = round(vix9d_last / vix_last, 4)
+            vix_diag["short_gamma_spike"] = bool(vix9d_last > vix_last)
+        gating["vol_gamma_diag"] = vix_diag
     if gating:
         snap["gating"] = gating
 
