@@ -35,9 +35,36 @@
       50% { box-shadow: 0 0 0 4px rgba(244, 63, 94, 0.12); }
     }
     .alert-pulse { animation: pulse-border 2.2s infinite; }
+    .metric-tip {
+      border-bottom: 1px dotted rgba(148, 163, 184, 0.55);
+      cursor: help;
+    }
+    .metric-tip:hover {
+      color: #e2e8f0;
+      border-bottom-color: rgba(129, 140, 248, 0.9);
+    }
+    #metric-tooltip {
+      position: fixed;
+      z-index: 9999;
+      pointer-events: none;
+      max-width: 300px;
+      opacity: 0;
+      transform: translateY(4px);
+      transition: opacity 0.12s ease, transform 0.12s ease;
+    }
+    #metric-tooltip.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
   </style>
 </head>
 <body class="min-h-screen antialiased selection:bg-indigo-500/30 selection:text-indigo-200">
+  <!-- Floating Indicator Tooltip -->
+  <div id="metric-tooltip" role="tooltip" class="rounded-lg border border-indigo-500/40 bg-slate-950/95 px-3 py-2 text-xs text-slate-200 shadow-2xl backdrop-blur">
+    <div id="metric-tooltip-title" class="font-semibold text-indigo-300 mb-0.5"></div>
+    <div id="metric-tooltip-body" class="text-[11px] leading-relaxed text-slate-300"></div>
+  </div>
+
   <!-- Toast Notification -->
   <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm rounded-lg border border-slate-700 bg-slate-900/95 px-4 py-3 text-sm text-slate-100 shadow-2xl backdrop-blur">
     <div class="flex items-start gap-2.5">
@@ -46,17 +73,17 @@
     </div>
   </div>
 
-  <!-- Top Header -->
-  <header class="sticky top-0 z-40 border-b border-slate-800/90 bg-[#090e1a]/95 backdrop-blur">
+  <!-- Top Header (Scrolls naturally to maximize vertical viewport) -->
+  <header class="border-b border-slate-800/70 bg-[#090e1a]">
     <div class="mx-auto max-w-7xl px-3 sm:px-6">
-      <div class="flex flex-wrap items-center justify-between gap-2 py-3">
+      <div class="flex flex-wrap items-center justify-between gap-2 py-2.5">
         <div class="flex items-center gap-3">
-          <div class="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-500/15 border border-indigo-400/30 text-indigo-400">
-            <i data-lucide="activity" class="h-5 w-5"></i>
+          <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-500/15 border border-indigo-400/30 text-indigo-400">
+            <i data-lucide="activity" class="h-4 w-4"></i>
           </div>
           <div>
             <div class="flex items-center gap-2">
-              <h1 class="text-base sm:text-lg font-semibold tracking-tight text-white">全球宏观金融每日监控台</h1>
+              <h1 class="text-sm sm:text-base font-semibold tracking-tight text-white">全球宏观金融每日监控台</h1>
               <span class="hidden sm:inline-flex items-center rounded bg-indigo-500/15 px-1.5 py-0.5 text-[10px] font-medium text-indigo-300 border border-indigo-500/30">v2.0 融合版</span>
             </div>
             <p class="text-[11px] text-slate-400">
@@ -67,7 +94,11 @@
           </div>
         </div>
 
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-1.5 sm:gap-2">
+          <button id="btn-toggle-ticker" type="button" class="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800/80 px-2 py-1.5 text-xs font-medium text-slate-300 hover:bg-slate-700/80 transition" title="折叠或展开顶部行情条">
+            <i data-lucide="panel-top" class="h-3.5 w-3.5 text-indigo-400"></i>
+            <span id="ticker-toggle-label">收起行情</span>
+          </button>
           <button id="btn-tz-toggle" type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/80 px-2.5 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700/80 transition">
             <i data-lucide="clock" class="h-3.5 w-3.5 text-sky-400"></i>
             <span id="tz-label">UTC+8</span>
@@ -84,11 +115,17 @@
         </div>
       </div>
 
-      <!-- Ticker Strip -->
-      <div id="ticker-strip" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-1.5 pb-2.5 pt-1.5 border-t border-slate-800/60"></div>
+      <!-- Collapsible Market Ticker Strip (No longer sticky; hover any item for definition) -->
+      <div id="ticker-strip-wrap" class="border-t border-slate-800/60 py-2">
+        <div id="ticker-strip" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-1.5"></div>
+      </div>
+    </div>
+  </header>
 
-      <!-- Navigation Tabs -->
-      <nav id="main-nav" class="flex items-center gap-1 overflow-x-auto no-scrollbar pt-1 pb-2" aria-label="主导航">
+  <!-- Slim Sticky Navigation Bar Only (~42px) -->
+  <div class="sticky top-0 z-40 border-b border-slate-800/90 bg-[#090e1a]/95 backdrop-blur">
+    <div class="mx-auto max-w-7xl px-3 sm:px-6">
+      <nav id="main-nav" class="flex items-center gap-1 overflow-x-auto no-scrollbar py-1.5" aria-label="主导航">
         <button data-tab="overview" class="nav-btn whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition">总览</button>
         <button data-tab="liquidity" class="nav-btn whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition">流动性与利率</button>
         <button data-tab="credit-fx" class="nav-btn whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition">信用与汇率</button>
@@ -99,7 +136,7 @@
         <button data-tab="dictionary" class="nav-btn whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition">指标百科</button>
       </nav>
     </div>
-  </header>
+  </div>
 
   <!-- Global Risk Banner (Pinned below header on all views) -->
   <section class="border-b border-slate-800/80 bg-slate-950/60">
@@ -1153,6 +1190,65 @@ if __name__ == "__main__":
       }
     }
 
+    const INDICATOR_TIPS = {
+      VOO: ['VOO · 标普 500 ETF', '追踪美国大盘核心 500 家上市公司，反映美股整体权益风险偏好与中长期趋势基准。'],
+      QQQ: ['QQQ · 纳斯达克 100 ETF', '高成长科技权重指数，对长端实际利率（DFII10）与 AI 景气周期高度敏感。'],
+      SOXX: ['SOXX · 费城半导体 ETF', 'AI 算力与全球制造业周期的领先风向标，通常早于大盘见顶或修复。'],
+      SPY: ['SPY · 标普 500 标杆 ETF', '全球流动性最强的股指 ETF，用于判断 MA20/MA50 趋势门控及与等权 RSP 的广度背离。'],
+      IWM: ['IWM · 罗素 2000 小盘股 ETF', '对美国本土融资成本、信用利差与经济软着陆预期最敏感的风险偏好晴雨表。'],
+      XAU: ['XAU · 黄金（期货/现货代理）', '兼具抗滞胀、避险与对冲美元信用扩张属性；若与 BTC 同日暴跌往往预示无差别流动性挤兑。'],
+      BTC: ['BTC · 比特币', '全球美元边际流动性的高 Beta 温度计，常领先美股反映风险偏好收缩或扩张。'],
+      DXY: ['DXY · 美元指数', '衡量美元对一篮子主要货币强弱；持续走强会收紧全球美元金融条件并压制新兴市场与商品。'],
+      'VIX / VIX3M': ['VIX / VIX3M（波动率期限结构）', 'VIX 为标普 500 30天隐含波动率，VIX3M 为 3个月隐含波动率。VIX > VIX3M（倒挂）代表短期恐慌压倒远期，是典型高危压力信号。'],
+      'VIX/16 预期日振幅': ['VIX / 16（16 法则预期日振幅）', '年化波动率换算为单日 1σ 预期涨跌幅（√252 ≈ 15.87 ≈ 16）。例如 VIX=24 对应市场定价标普单日约 ±1.5% 的常规波动。'],
+      'VIX9D / VIX': ['VIX9D / VIX（短端 Gamma 压力比）', '9日与 30日隐含波动率之比。比值 > 1.0 代表做市商短端负 Gamma 尖峰与事件前集中对冲，日内振幅易被放大。'],
+      'VIX / MOVE 252D分位': ['VIX / MOVE 过去 252 日历史分位', '衡量当前股指波动率（VIX）与美债波动率（MOVE）在近一年中的相对高位，避免用静态固定阈值误判波动体制。'],
+      'HY_OAS / 20D Z': ['高收益债信用利差（HY OAS）及 20日变动 Z-score', '垃圾债相对同期限美债的违约补偿（FRED BAMLH0A0HYM2，严格 L2 shift(2) 滞后）。Z-score 飙升代表信用市场快速恶化。'],
+      'DFII10 / 20D Z': ['10年期 TIPS 实际利率及 20日变动 Z-score', '剔除通胀预期后的美国 10年期真实无风险利率（FRED DFII10）。快速上行会直接压杀科技成长股估值与黄金价格。'],
+      'DGS2 / DGS10': ['美国 2年期 / 10年期国债名义收益率', '2Y 锚定美联储短端政策利率路径，10Y 锚定中长期增长、通胀与期限溢价；10Y-2Y 决定收益率曲线形态。'],
+      'L策略 A1b 信用柱': ['多资产轮动 L 策略 · A1b 统一信用压力柱', '当 HYG < MA50 且（HYG/IEF < MA50 或 HY_OAS 20日走阔 > 30bp）时触发，用于识别股债共振的信用收缩期。'],
+      'SP500 / R2000 >MA50': ['标普 500 / 罗素 2000 成分股站上 50MA 比例', '由本地全成分股面板实算的市场广度（S5FI 等）。低于 50% 提示上涨集中度过高或转弱，低于 20% 进入极端超卖区。'],
+      'SPY > MA20 / MA50': ['SPY 相对 20日 / 50日均线状态', '衡量大盘短期（MA20）与中期（MA50）趋势结构，辅助区分健康回踩与中期趋势破坏。'],
+      'USDJPY HV20 分位': ['美元/日元 20日已实现波动率分位', '监控日元套息交易（Carry Trade）平仓风险；波动率分位骤升往往伴随跨市场去杠杆。'],
+      'Fed 净流动性 (L3)': ['美联储净流动性代理（WALCL - TGA - ON RRP）', '美联储总资产扣除财政部一般账户（TGA）与隔夜逆回购（RRP）。属周频慢变量，仅作 L3 宏观背景参考，不直接触发日内交易。'],
+      'FOMC 窗口 (T-1/T)': ['美联储议息会议窗口（生效日 T-1 / T）', 'FOMC 决议前夕及当日，常规日内做空/突破信号易受声明脉冲双向打损，门控默认提示禁空或降风险。'],
+      'CPI / NFP 盘前日': ['美国 CPI 通胀 / 非农就业（NFP）发布日', '盘前 08:30 ET 重大宏观数据发布日，开盘跳空与波动率结构易发生突变。'],
+      'TOM 月末月初窗': ['月末月初资金流窗口（Turn of the Month）', '美股每月末最后 1 个交易日至次月初前 3 个交易日，受机构定投与养老金申购影响，历史上偏多胜率较高。'],
+      '权益系数 / 杠杆上限': ['人工风险覆盖参数（macro_override.yaml）', '当发生重大突发黑天鹅时可通过人工覆盖临时下调权益仓位系数或总杠杆上限；常态下为 1.00 / 1.35x。'],
+      'Fed 净流动性': ['美联储净流动性（WALCL - TGA - RRP）', '反映银行体系可用美元准备金的边际松紧；扩张偏利好风险资产，收缩则抬升融资摩擦。'],
+      'TGA 周环比': ['财政部一般账户（TGA）周度变动', 'TGA 余额下降代表财政部向外投放现金（释放流动性），上升代表发债抽水（回收流动性）。'],
+      'SOFR - IORB': ['担保隔夜融资利率减准备金余额利率', '利差转正（>0 bp）说明回购市场资金紧张、抵押融资出现溢价，需结合季末效应排查流动性压力。'],
+      'US 2Y / 10Y / 30Y': ['美国 2Y / 10Y / 30Y 国债收益率', '完整反映短端政策预期与长端久期风险；30Y 突破 5.18% 往往触发长端债市失衡警报。'],
+      '10Y 实际利率': ['10年期 TIPS 实际收益率（DFII10）', '衡量资金真实无风险回报率，是科技股估值与黄金价格的核心反向定价锚。'],
+      'MOVE / VIX': ['债市波动率（MOVE）与股市波动率（VIX）', '股债双波动率同时站上 50MA 时，代表跨市场系统性风险共振，需提升组合防守级别。'],
+      'HY OAS 利差': ['高收益债信用利差（HY OAS）', '低评级企业发债风险溢价；持续走阔意味着违约担忧升温与再融资难度加大。'],
+      'LQD / IEF 比值': ['投资级企业债 ETF / 7-10年美债 ETF', '剔除无风险利率波动后的纯信用强弱代理；跌破 50MA 表示投资级信用相对国债走弱。'],
+      'USD/JPY & 美日利差': ['美元/日元汇率与美日 10Y 利差', '追踪全球最大低息融资货币（日元）的套息交易拥挤度与逆转风险。'],
+      'CAPE / 远期 PE': ['席勒周期调整市盈率（CAPE）与标普远期 PE', 'CAPE 衡量长期历史估值分位（>35x 属高估脆弱区），远期 PE 反映未来 12 个月盈利预期消化程度。'],
+      'CNN 恐慌贪婪': ['CNN Fear & Greed 市场情绪综合指数', '0–100 刻画美股短期情绪冷热，极端恐惧常对应阶段性超卖，极端贪婪提示回调风险。'],
+      'GLD 持仓吨数': ['SPDR 黄金 ETF（GLD）实物黄金持仓量', '追踪欧美机构配置资金对黄金的真实申购/赎回流向，用于验证金价上涨的资金成色。'],
+      'US 2Y (DGS2)': ['美国 2年期国债收益率', '最敏感反映市场对未来 1–2 年美联储联邦基金利率路径的定价。'],
+      'US 10Y (DGS10)': ['美国 10年期国债收益率', '全球大类资产定价之锚，综合反映长期经济增长、通胀预期与期限溢价。'],
+      'US 30Y (DGS30)': ['美国 30年期国债收益率', '超长端利率与财政赤字供给压力的集中体现，>5.18% 触发长端失衡预警。'],
+      '10Y–2Y 利差': ['10年期减 2年期美债期限利差', '结合 2Y 与 10Y 同向/反向变动可区分牛陡、熊陡、牛平、熊平四种宏观利率体制。'],
+      '10Y TIPS / 盈亏通胀': ['10Y 实际利率与隐含盈亏平衡通胀率', '名义 10Y = 10Y TIPS 实际利率 + 10Y 盈亏平衡通胀，用于拆解利率上行是由实际资金成本还是通胀预期驱动。'],
+      'MOVE 波动率': ['ICE BofA MOVE 美债隐含波动率指数', '债市版 VIX；当 MOVE 站上 50MA 且高位运行时，抵押品折价会迅速传导至股市与信用市场。']
+    };
+
+    function tipAttr(key, customTitle, customBody) {
+      const entry = INDICATOR_TIPS[key];
+      const title = customTitle || (entry ? entry[0] : key);
+      const body = customBody || (entry ? entry[1] : '');
+      if (!body) return '';
+      const esc = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      return `data-tip-title="${esc(title)}" data-tip-body="${esc(body)}"`;
+    }
+
+    function tipSpan(label, key) {
+      const attr = tipAttr(key || label);
+      return attr ? `<span class="metric-tip" ${attr}>${label}</span>` : label;
+    }
+
     function renderMacroStatePanel() {
       const ms = state.snapshot && state.snapshot.macro_state;
       const tsEl = document.getElementById('ms-timestamps');
@@ -1195,10 +1291,10 @@ if __name__ == "__main__":
             ${badge(vg.term_inverted ? 'VIX 倒挂' : '期限顺挂', !!vg.term_inverted)}
           </div>
           <div class="grid grid-cols-2 gap-1.5 text-[11px]">
-            <div class="text-slate-400">VIX / VIX3M</div><div class="mono text-right text-slate-200">${fmtNum(vg.vix, 2)} / ${fmtNum(vg.vix3m, 2)}</div>
-            <div class="text-slate-400">VIX/16 预期日振幅</div><div class="mono text-right text-sky-300 font-medium">${fmtNum(vg.vix_expected_daily_move_pct, 2, '%')}</div>
-            <div class="text-slate-400">VIX9D / VIX</div><div class="mono text-right ${vg.short_gamma_spike ? 'text-amber-300' : 'text-slate-200'}">${fmtNum(vg.vix9d_vix_ratio, 3)}</div>
-            <div class="text-slate-400">VIX / MOVE 252D分位</div><div class="mono text-right text-slate-200">${fmtPct100(vg.vix_pct252, 0)} / ${fmtPct100(vg.move_pct252, 0)}</div>
+            <div class="text-slate-400">${tipSpan('VIX / VIX3M')}</div><div class="mono text-right text-slate-200">${fmtNum(vg.vix, 2)} / ${fmtNum(vg.vix3m, 2)}</div>
+            <div class="text-slate-400">${tipSpan('VIX/16 预期日振幅')}</div><div class="mono text-right text-sky-300 font-medium">${fmtNum(vg.vix_expected_daily_move_pct, 2, '%')}</div>
+            <div class="text-slate-400">${tipSpan('VIX9D / VIX')}</div><div class="mono text-right ${vg.short_gamma_spike ? 'text-amber-300' : 'text-slate-200'}">${fmtNum(vg.vix9d_vix_ratio, 3)}</div>
+            <div class="text-slate-400">${tipSpan('VIX / MOVE 252D分位')}</div><div class="mono text-right text-slate-200">${fmtPct100(vg.vix_pct252, 0)} / ${fmtPct100(vg.move_pct252, 0)}</div>
           </div>
           <div class="flex flex-wrap gap-1 pt-1 border-t border-slate-800/80">
             ${badge(vg.short_gamma_spike ? '短端负Gamma尖峰' : '短端平稳', !!vg.short_gamma_spike, 'border-amber-500/40 bg-amber-500/15 text-amber-300')}
@@ -1212,10 +1308,10 @@ if __name__ == "__main__":
             ${badge(cr.b4_credit_filter ? 'B4 信用走弱' : 'B4 正常', !!cr.b4_credit_filter, 'border-amber-500/40 bg-amber-500/15 text-amber-300')}
           </div>
           <div class="grid grid-cols-2 gap-1.5 text-[11px]">
-            <div class="text-slate-400">HY_OAS / 20D Z</div><div class="mono text-right text-slate-200">${fmtNum(cr.hy_oas, 2, '%')} / ${fmtNum(cr.hy_oas_z63, 2)}σ</div>
-            <div class="text-slate-400">DFII10 / 20D Z</div><div class="mono text-right text-slate-200">${fmtNum(cr.dfii10, 2, '%')} / ${fmtNum(cr.dfii10_z63, 2)}σ</div>
-            <div class="text-slate-400">DGS2 / DGS10</div><div class="mono text-right text-slate-200">${fmtNum(cr.dgs2, 2, '%')} / ${fmtNum(cr.dgs10, 2, '%')}</div>
-            <div class="text-slate-400">L策略 A1b 信用柱</div><div class="mono text-right ${cr.v4_a1b_credit ? 'text-rose-300' : 'text-emerald-300'}">${cr.v4_a1b_credit ? '触发' : '未触发'}</div>
+            <div class="text-slate-400">${tipSpan('HY_OAS / 20D Z')}</div><div class="mono text-right text-slate-200">${fmtNum(cr.hy_oas, 2, '%')} / ${fmtNum(cr.hy_oas_z63, 2)}σ</div>
+            <div class="text-slate-400">${tipSpan('DFII10 / 20D Z')}</div><div class="mono text-right text-slate-200">${fmtNum(cr.dfii10, 2, '%')} / ${fmtNum(cr.dfii10_z63, 2)}σ</div>
+            <div class="text-slate-400">${tipSpan('DGS2 / DGS10')}</div><div class="mono text-right text-slate-200">${fmtNum(cr.dgs2, 2, '%')} / ${fmtNum(cr.dgs10, 2, '%')}</div>
+            <div class="text-slate-400">${tipSpan('L策略 A1b 信用柱')}</div><div class="mono text-right ${cr.v4_a1b_credit ? 'text-rose-300' : 'text-emerald-300'}">${cr.v4_a1b_credit ? '触发' : '未触发'}</div>
           </div>
           <div class="flex flex-wrap gap-1 pt-1 border-t border-slate-800/80">
             ${badge('HYG/IEF<MA50', !!cr.hyg_ief_lt_ma50, 'border-amber-500/40 bg-amber-500/15 text-amber-300', 'border-slate-700 bg-slate-800/60 text-slate-400')}
@@ -1229,10 +1325,10 @@ if __name__ == "__main__":
             ${badge(`L压力 ${bc.v4_stress_count ?? 0}/3`, (bc.v4_stress_count || 0) >= 2, 'border-rose-500/40 bg-rose-500/15 text-rose-300', (bc.v4_stress_count || 0) === 1 ? 'border-amber-500/40 bg-amber-500/15 text-amber-300' : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300')}
           </div>
           <div class="grid grid-cols-2 gap-1.5 text-[11px]">
-            <div class="text-slate-400">SP500 / R2000 &gt;MA50</div><div class="mono text-right text-slate-200">${fmtPct100(bc.sp500_above_50, 1)} / ${fmtPct100(bc.r2000_above_50, 1)}</div>
-            <div class="text-slate-400">SPY &gt; MA20 / MA50</div><div class="mono text-right text-slate-200">${bc.spy_gt_ma20 ? '上' : '下'} / ${bc.spy_gt_ma50 ? '上' : '下'}</div>
-            <div class="text-slate-400">USDJPY HV20 分位</div><div class="mono text-right text-slate-200">${fmtPct100(lf.usdjpy_hv20_pct252, 0)}</div>
-            <div class="text-slate-400">Fed 净流动性 (L3)</div><div class="mono text-right text-slate-300">${fmtNum(adv.fed_net_liq_b, 1, 'B')}</div>
+            <div class="text-slate-400">${tipSpan('SP500 / R2000 &gt;MA50', 'SP500 / R2000 >MA50')}</div><div class="mono text-right text-slate-200">${fmtPct100(bc.sp500_above_50, 1)} / ${fmtPct100(bc.r2000_above_50, 1)}</div>
+            <div class="text-slate-400">${tipSpan('SPY &gt; MA20 / MA50', 'SPY > MA20 / MA50')}</div><div class="mono text-right text-slate-200">${bc.spy_gt_ma20 ? '上' : '下'} / ${bc.spy_gt_ma50 ? '上' : '下'}</div>
+            <div class="text-slate-400">${tipSpan('USDJPY HV20 分位')}</div><div class="mono text-right text-slate-200">${fmtPct100(lf.usdjpy_hv20_pct252, 0)}</div>
+            <div class="text-slate-400">${tipSpan('Fed 净流动性 (L3)')}</div><div class="mono text-right text-slate-300">${fmtNum(adv.fed_net_liq_b, 1, 'B')}</div>
           </div>
           <div class="flex flex-wrap gap-1 pt-1 border-t border-slate-800/80">
             ${badge(lf.cross_asset_deleveraging ? '跨资产去杠杆' : '无踩踏信号', !!lf.cross_asset_deleveraging)}
@@ -1246,10 +1342,10 @@ if __name__ == "__main__":
             ${badge(`覆盖: ${ov.level || 'NORMAL'}`, !!ov.is_active, 'border-rose-500/40 bg-rose-500/15 text-rose-300', 'border-indigo-500/30 bg-indigo-500/10 text-indigo-300')}
           </div>
           <div class="grid grid-cols-2 gap-1.5 text-[11px]">
-            <div class="text-slate-400">FOMC 窗口 (T-1/T)</div><div class="mono text-right ${cal.is_fomc_win ? 'text-rose-300 font-medium' : 'text-slate-300'}">${cal.is_fomc_win ? '激活(禁空)' : '否'}</div>
-            <div class="text-slate-400">CPI / NFP 盘前日</div><div class="mono text-right text-slate-300">${cal.is_cpi_day ? 'CPI' : '—'} / ${cal.is_nfp_day ? 'NFP' : '—'}</div>
-            <div class="text-slate-400">TOM 月末月初窗</div><div class="mono text-right ${cal.is_tom_window ? 'text-amber-300' : 'text-slate-300'}">${cal.is_tom_window ? '是' : '否'}</div>
-            <div class="text-slate-400">权益系数 / 杠杆上限</div><div class="mono text-right text-slate-200">${fmtNum(ov.equity_scale, 2)} / ${fmtNum(ov.max_gross_leverage, 2, 'x')}</div>
+            <div class="text-slate-400">${tipSpan('FOMC 窗口 (T-1/T)')}</div><div class="mono text-right ${cal.is_fomc_win ? 'text-rose-300 font-medium' : 'text-slate-300'}">${cal.is_fomc_win ? '激活(禁空)' : '否'}</div>
+            <div class="text-slate-400">${tipSpan('CPI / NFP 盘前日')}</div><div class="mono text-right text-slate-300">${cal.is_cpi_day ? 'CPI' : '—'} / ${cal.is_nfp_day ? 'NFP' : '—'}</div>
+            <div class="text-slate-400">${tipSpan('TOM 月末月初窗')}</div><div class="mono text-right ${cal.is_tom_window ? 'text-amber-300' : 'text-slate-300'}">${cal.is_tom_window ? '是' : '否'}</div>
+            <div class="text-slate-400">${tipSpan('权益系数 / 杠杆上限')}</div><div class="mono text-right text-slate-200">${fmtNum(ov.equity_scale, 2)} / ${fmtNum(ov.max_gross_leverage, 2, 'x')}</div>
           </div>
           <div class="flex flex-wrap gap-1 pt-1 border-t border-slate-800/80">
             <span class="text-[10px] text-slate-400">有效期: ${ov.effective_from || '—'} ~ ${ov.expires_at || '—'}</span>
@@ -1270,15 +1366,20 @@ if __name__ == "__main__":
       document.getElementById('header-coverage').textContent = `实测已接入 + ${manualFilled} 项人工快录`;
       document.getElementById('tz-label').textContent = state.tz;
 
-      // 2. Ticker Strip
+      // 2. Ticker Strip (with hover tooltips showing asset meaning + 52W drawdown / 50MA context)
       const tickerKeys = ['VOO', 'QQQ', 'SOXX', 'SPY', 'IWM', 'XAU', 'BTC', 'DXY'];
       document.getElementById('ticker-strip').innerHTML = tickerKeys.map(k => {
         const item = t[k];
         const prefix = (k === 'DXY') ? '' : '$';
         const priceStr = k === 'BTC' || k === 'XAU' ? item.price.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : item.price.toFixed(2);
+        const baseTip = INDICATOR_TIPS[k] || [k, '核心跨资产实时行情指标。'];
+        const ddStr = item.high52 ? `距 52W 高点 ${calcDrawdownPct(item.price, item.high52).toFixed(1)}%` : '';
+        const maStr = item.ma50 ? `50MA: ${prefix}${Number(item.ma50).toFixed(2)}` : '';
+        const extra = [ddStr, maStr, item.asOf ? `日期 ${item.asOf}` : ''].filter(Boolean).join(' · ');
+        const fullBody = extra ? `${baseTip[1]}（${extra}）` : baseTip[1];
         return `
-          <div class="flex items-center justify-between gap-1 rounded-lg border border-slate-800 bg-slate-900/90 px-2 py-1.5 min-w-0">
-            <span class="text-[11px] font-semibold text-white shrink-0">${k}</span>
+          <div ${tipAttr(k, baseTip[0], fullBody)} tabindex="0" class="flex items-center justify-between gap-1 rounded-lg border border-slate-800 bg-slate-900/90 px-2 py-1.5 min-w-0 cursor-help hover:border-indigo-500/50 transition">
+            <span class="text-[11px] font-semibold text-white shrink-0 border-b border-dotted border-slate-600">${k}</span>
             <div class="text-right truncate">
               <div class="mono text-[11px] text-slate-200 leading-tight">${prefix}${priceStr}</div>
               <div class="mono text-[10px] font-medium leading-tight ${pctColor(item.chgPct)}">${fmtPct(item.chgPct)}</div>
@@ -1409,7 +1510,7 @@ if __name__ == "__main__":
           <div class="space-y-2">
             ${p.rows.map(r => `
               <div class="flex items-baseline justify-between gap-2 border-b border-slate-800/70 pb-1.5 last:border-0 last:pb-0">
-                <span class="text-xs text-slate-400">${r[0]}</span>
+                <span class="text-xs text-slate-400">${tipSpan(r[0])}</span>
                 <div class="text-right">
                   <div class="mono text-xs font-semibold text-slate-100">${r[1]}</div>
                   <div class="text-[10px] text-slate-500">${r[2]}</div>
@@ -1509,12 +1610,12 @@ if __name__ == "__main__":
             <tr><th class="py-2 pr-2">指标</th><th class="py-2 px-2">当前值</th><th class="py-2 px-2">前日变动</th><th class="py-2 pl-2">告警 / 解读</th></tr>
           </thead>
           <tbody class="divide-y divide-slate-800/70">
-            <tr><td class="py-2 pr-2 text-slate-200">US 2Y (DGS2)</td><td class="py-2 px-2 mono font-semibold">${m.dgs2.val}%</td><td class="py-2 px-2 mono text-amber-300">+${Math.round((m.dgs2.val - m.dgs2.prev)*100)}bp</td><td class="py-2 pl-2 text-slate-400">锚定政策利率路径</td></tr>
-            <tr><td class="py-2 pr-2 text-slate-200">US 10Y (DGS10)</td><td class="py-2 px-2 mono font-semibold">${m.dgs10.val}%</td><td class="py-2 px-2 mono text-rose-300">+${Math.round((m.dgs10.val - m.dgs10.prev)*100)}bp</td><td class="py-2 pl-2 text-slate-400">突破 5.0% 压制长久期估值</td></tr>
-            <tr><td class="py-2 pr-2 text-slate-200">US 30Y (DGS30)</td><td class="py-2 px-2 mono font-semibold text-rose-300">${m.dgs30.val}%</td><td class="py-2 px-2 mono text-rose-300">+${Math.round((m.dgs30.val - m.dgs30.prev)*100)}bp</td><td class="py-2 pl-2 text-rose-300 font-medium">已突破 5.18% 高危预警线</td></tr>
-            <tr><td class="py-2 pr-2 text-slate-200">10Y–2Y 利差</td><td class="py-2 px-2 mono font-semibold">+${d.spread10y2yBp} bp</td><td class="py-2 px-2 mono text-slate-300">+${d.spread10y2yBp - d.prevSpread10y2yBp}bp</td><td class="py-2 pl-2 text-slate-400">${d.curveRegime.desc}</td></tr>
-            <tr><td class="py-2 pr-2 text-slate-200">10Y TIPS / 盈亏通胀</td><td class="py-2 px-2 mono font-semibold">${m.dfii10.val}% / ${d.breakeven10y}%</td><td class="py-2 px-2 mono text-amber-300">+${Math.round((m.dfii10.val - m.dfii10.prev)*100)}bp</td><td class="py-2 pl-2 text-slate-400">实际利率处年内高位</td></tr>
-            <tr><td class="py-2 pr-2 text-slate-200">MOVE 波动率</td><td class="py-2 px-2 mono font-semibold">${d.effMove}</td><td class="py-2 px-2 mono ${d.effMoveChgPct !== null && d.effMoveChgPct > 0 ? 'text-rose-400' : 'text-emerald-400'}">${d.effMoveChgPct !== null ? fmtPct(d.effMoveChgPct) : '--'}</td><td class="py-2 pl-2 text-slate-400">${d.effMove50 !== null ? `50MA: ${d.effMove50} (${d.effMove > d.effMove50 ? '站上均线' : '低于均线'})` : '缺 50MA（待快录）'}</td></tr>
+            <tr><td class="py-2 pr-2 text-slate-200">${tipSpan('US 2Y (DGS2)')}</td><td class="py-2 px-2 mono font-semibold">${m.dgs2.val}%</td><td class="py-2 px-2 mono text-amber-300">+${Math.round((m.dgs2.val - m.dgs2.prev)*100)}bp</td><td class="py-2 pl-2 text-slate-400">锚定政策利率路径</td></tr>
+            <tr><td class="py-2 pr-2 text-slate-200">${tipSpan('US 10Y (DGS10)')}</td><td class="py-2 px-2 mono font-semibold">${m.dgs10.val}%</td><td class="py-2 px-2 mono text-rose-300">+${Math.round((m.dgs10.val - m.dgs10.prev)*100)}bp</td><td class="py-2 pl-2 text-slate-400">突破 5.0% 压制长久期估值</td></tr>
+            <tr><td class="py-2 pr-2 text-slate-200">${tipSpan('US 30Y (DGS30)')}</td><td class="py-2 px-2 mono font-semibold text-rose-300">${m.dgs30.val}%</td><td class="py-2 px-2 mono text-rose-300">+${Math.round((m.dgs30.val - m.dgs30.prev)*100)}bp</td><td class="py-2 pl-2 text-rose-300 font-medium">已突破 5.18% 高危预警线</td></tr>
+            <tr><td class="py-2 pr-2 text-slate-200">${tipSpan('10Y–2Y 利差')}</td><td class="py-2 px-2 mono font-semibold">+${d.spread10y2yBp} bp</td><td class="py-2 px-2 mono text-slate-300">+${d.spread10y2yBp - d.prevSpread10y2yBp}bp</td><td class="py-2 pl-2 text-slate-400">${d.curveRegime.desc}</td></tr>
+            <tr><td class="py-2 pr-2 text-slate-200">${tipSpan('10Y TIPS / 盈亏通胀')}</td><td class="py-2 px-2 mono font-semibold">${m.dfii10.val}% / ${d.breakeven10y}%</td><td class="py-2 px-2 mono text-amber-300">+${Math.round((m.dfii10.val - m.dfii10.prev)*100)}bp</td><td class="py-2 pl-2 text-slate-400">实际利率处年内高位</td></tr>
+            <tr><td class="py-2 pr-2 text-slate-200">${tipSpan('MOVE 波动率')}</td><td class="py-2 px-2 mono font-semibold">${d.effMove}</td><td class="py-2 px-2 mono ${d.effMoveChgPct !== null && d.effMoveChgPct > 0 ? 'text-rose-400' : 'text-emerald-400'}">${d.effMoveChgPct !== null ? fmtPct(d.effMoveChgPct) : '--'}</td><td class="py-2 pl-2 text-slate-400">${d.effMove50 !== null ? `50MA: ${d.effMove50} (${d.effMove > d.effMove50 ? '站上均线' : '低于均线'})` : '缺 50MA（待快录）'}</td></tr>
           </tbody>
         </table>`;
 
@@ -2005,6 +2106,74 @@ if __name__ == "__main__":
           return;
         }
       });
+
+      // Collapsible ticker bar toggle
+      const tickerWrap = document.getElementById('ticker-strip-wrap');
+      const tickerLabel = document.getElementById('ticker-toggle-label');
+      const applyTickerVis = collapsed => {
+        if (!tickerWrap || !tickerLabel) return;
+        tickerWrap.classList.toggle('hidden', collapsed);
+        tickerLabel.textContent = collapsed ? '展开行情' : '收起行情';
+      };
+      try {
+        applyTickerVis(localStorage.getItem('macro_monitor_ticker_collapsed') === '1');
+      } catch (e) {}
+      document.getElementById('btn-toggle-ticker').addEventListener('click', () => {
+        const nextCollapsed = !tickerWrap.classList.contains('hidden');
+        applyTickerVis(nextCollapsed);
+        try { localStorage.setItem('macro_monitor_ticker_collapsed', nextCollapsed ? '1' : '0'); } catch (e) {}
+      });
+
+      // Global floating indicator hover tooltip (viewport-clamped, never clipped)
+      const tipEl = document.getElementById('metric-tooltip');
+      const tipTitleEl = document.getElementById('metric-tooltip-title');
+      const tipBodyEl = document.getElementById('metric-tooltip-body');
+      let activeTipTarget = null;
+      const positionTip = (x, y) => {
+        const pad = 12;
+        const rect = tipEl.getBoundingClientRect();
+        let left = x + 14;
+        let top = y + 16;
+        if (left + rect.width > window.innerWidth - pad) left = Math.max(pad, x - rect.width - 14);
+        if (top + rect.height > window.innerHeight - pad) top = Math.max(pad, y - rect.height - 14);
+        tipEl.style.left = `${left}px`;
+        tipEl.style.top = `${top}px`;
+      };
+      const showTipFor = (el, x, y) => {
+        if (!el) return;
+        activeTipTarget = el;
+        tipTitleEl.textContent = el.getAttribute('data-tip-title') || '';
+        tipBodyEl.textContent = el.getAttribute('data-tip-body') || '';
+        tipEl.classList.add('visible');
+        positionTip(x, y);
+      };
+      const hideTip = () => {
+        activeTipTarget = null;
+        tipEl.classList.remove('visible');
+      };
+      document.addEventListener('pointerover', e => {
+        const el = e.target.closest('[data-tip-body]');
+        if (el) showTipFor(el, e.clientX, e.clientY);
+      });
+      document.addEventListener('pointermove', e => {
+        if (activeTipTarget) positionTip(e.clientX, e.clientY);
+      });
+      document.addEventListener('pointerout', e => {
+        if (!activeTipTarget) return;
+        const rel = e.relatedTarget;
+        if (!rel || !activeTipTarget.contains(rel)) hideTip();
+      });
+      document.addEventListener('focusin', e => {
+        const el = e.target.closest('[data-tip-body]');
+        if (el) {
+          const r = el.getBoundingClientRect();
+          showTipFor(el, r.left + r.width / 2, r.bottom);
+        }
+      });
+      document.addEventListener('focusout', e => {
+        if (activeTipTarget && e.target.closest('[data-tip-body]') === activeTipTarget) hideTip();
+      });
+      window.addEventListener('scroll', hideTip, { passive: true });
 
       document.getElementById('btn-tz-toggle').addEventListener('click', () => {
         state.tz = state.tz === 'UTC+8' ? 'EST' : 'UTC+8';
