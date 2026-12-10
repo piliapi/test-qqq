@@ -312,7 +312,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div>
             <h3 class="text-sm font-semibold text-white">美股估值、广度与“见底三硬信号”进度面板</h3>
-            <p class="text-[11px] text-slate-400">严格区分已接通实测项与待录入项（50MA 广度、HYG 50MA）；绝不用估算值替代缺失数据。</p>
+            <p class="text-[11px] text-slate-400">优先自动接入实测源（HYG 50MA、MOVE 50MA、S&amp;P 500 50MA/200MA 广度）；未接入项保持缺失标识，绝不用估算值替代。</p>
           </div>
           <button type="button" data-open-manual="breadth" class="rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 text-xs text-amber-300 hover:bg-amber-500/20 transition">快录市场广度 / VIX 50MA</button>
         </div>
@@ -672,7 +672,7 @@
       { name: 'AAII 官网 & Cboe 每日统计', scope: 'AAII 散户多空情绪 (42.7%/34.7%)、Cboe 股票 P/C Ratio (0.55)', freq: '周/日', status: 'proxy_free', cost: '免费公开', note: '免费替代 Fidelity 散户订单比与付费 0DTE/GEX，独立命名不混用' },
       { name: '央行公告 / 新华网 / AkShare', scope: '隔夜逆回购净回笼 (-8,970亿)、3M 买断式逆回购 (+3,000亿)、DR007 (1.28%)', freq: '日', status: 'current', cost: '免费公开', note: '已接入最新公告实测值，Python 脚本集成 AkShare 自动采集' },
       { name: '财联社/ICE 公开报道 + LongtermTrends', scope: 'CoreWeave/Oracle/NVDA 5Y CDS、巴菲特指标 (220.5%/231%)', freq: '事件/日', status: 'proxy_free', cost: '免费公开', note: '已接入 AI 算力信用风险与总市值/GDP 实测估值数据' },
-      { name: 'S&P 500 50MA 广度 (S5FI) & MOVE 50MA', scope: '成分股广度（RSP/SPY 已作免费代理）、MOVE 50日均线', freq: '日', status: 'missing', cost: '免费自算', note: 'VIX 50MA (19.57) 与 HYG 50MA ($77.05) 已实算激活；MOVE 50MA 由部署脚本 yfinance("^MOVE") 自动生成' }
+      { name: 'S&P 500 50MA/200MA 广度 (S5FI/S5TH) & MOVE 50MA', scope: 'S&P 500 50MA/200MA 成分股广度、MOVE 50日均线', freq: '日', status: 'current', cost: '免费自算', note: 'VIX 50MA、HYG 50MA、MOVE 50MA（yfinance ^MOVE）及 S5FI/S5TH（本地成分股面板）均已自动接入' }
     ];
 
     const PYTHON_SCRIPT_TEMPLATE = `#!/usr/bin/env python3
@@ -800,6 +800,20 @@ if __name__ == "__main__":
       const t = state.snapshot.tickers;
       const m = state.snapshot.macro;
       const u = state.manual;
+      const ms = state.snapshot.macro_state || null;
+
+      const effMove = (t.MOVE && t.MOVE.price != null) ? Number(t.MOVE.price) : m.move.val;
+      const effMove50 = u.move50 !== null ? u.move50 : (t.MOVE && t.MOVE.ma50 != null ? +Number(t.MOVE.ma50).toFixed(2) : null);
+      const effMoveAsOf = (t.MOVE && t.MOVE.asOf) ? t.MOVE.asOf : m.move.asOf;
+      const effMoveChgPct = (t.MOVE && t.MOVE.chgPct != null) ? Number(t.MOVE.chgPct) : null;
+
+      const effS5fi = u.s5fi !== null
+        ? u.s5fi
+        : (ms && ms.breadth_cycle && ms.breadth_cycle.sp500_above_50 != null ? +(ms.breadth_cycle.sp500_above_50 * 100).toFixed(1) : null);
+      const effS5th = u.s5th !== null
+        ? u.s5th
+        : (ms && ms.breadth_cycle && ms.breadth_cycle.sp500_above_200 != null ? +(ms.breadth_cycle.sp500_above_200 * 100).toFixed(1) : null);
+      const s5fiSource = u.s5fi !== null ? 'manual' : (effS5fi !== null ? 'current' : 'missing');
 
       const spread10y2yBp = Math.round((m.dgs10.val - m.dgs2.val) * 100);
       const prevSpread10y2yBp = Math.round((m.dgs10.prev - m.dgs2.prev) * 100);
@@ -817,26 +831,26 @@ if __name__ == "__main__":
       // Compute H01 - H18 Rules
       const rules = [];
 
-      // H01: VIX & MOVE > 50MA (VIX 50MA now real-computed: 19.57!)
-      const effVix50 = u.vix50 !== null ? u.vix50 : t.VIX.ma50;
+      // H01: VIX & MOVE > 50MA (both auto-computed from yfinance / PIT snapshot)
+      const effVix50 = u.vix50 !== null ? u.vix50 : +Number(t.VIX.ma50).toFixed(2);
       const vixAbove = t.VIX.price > effVix50;
       let h01Status = 'NORMAL';
       let h01Detail = '';
-      if (u.move50 !== null) {
-        const moveAbove = m.move.val > u.move50;
+      if (effMove50 !== null) {
+        const moveAbove = effMove > effMove50;
         if (moveAbove && vixAbove) {
           h01Status = 'TRIGGERED';
-          h01Detail = `MOVE (${m.move.val} > 50MA ${u.move50}) 与 VIX (${t.VIX.price} > 50MA ${effVix50}) 同时站上均线，触发跨市场防守提示。`;
+          h01Detail = `MOVE (${effMove} > 50MA ${effMove50}) 与 VIX (${t.VIX.price} > 50MA ${effVix50}) 同时站上均线，触发跨市场防守提示。`;
         } else if (moveAbove || vixAbove) {
           h01Status = 'WATCH';
-          h01Detail = `仅单一波动率站上 50MA（VIX ${t.VIX.price} vs 50MA ${effVix50}，MOVE ${m.move.val} vs 50MA ${u.move50}），尚未共振。`;
+          h01Detail = `仅单一波动率站上 50MA（VIX ${t.VIX.price} vs 50MA ${effVix50}，MOVE ${effMove} vs 50MA ${effMove50}），尚未共振。`;
         } else {
           h01Status = 'NORMAL';
-          h01Detail = `MOVE (${m.move.val}) 与 VIX (${t.VIX.price}) 均低于各自 50MA。`;
+          h01Detail = `MOVE (${effMove} vs 50MA ${effMove50}) 与 VIX (${t.VIX.price} vs 50MA ${effVix50}) 均低于各自 50MA。`;
         }
       } else if (!vixAbove) {
         h01Status = 'NORMAL';
-        h01Detail = `VIX 实测收盘 ${t.VIX.price} 低于精确 50MA (${effVix50})，与门共振条件不成立（MOVE ${m.move.val} 较 10 月高点 113.6 回落，50MA 可由 yfinance 每日脚本自动补全）。`;
+        h01Detail = `VIX 实测收盘 ${t.VIX.price} 低于精确 50MA (${effVix50})，与门共振条件不成立（MOVE ${effMove}，50MA 待自动同步）。`;
       } else {
         h01Status = 'WATCH';
         h01Detail = `VIX (${t.VIX.price}) 站上 50MA (${effVix50})，待补充 MOVE 50MA 确认是否共振。`;
@@ -870,9 +884,9 @@ if __name__ == "__main__":
       // H05: SP500 50MA Breadth < 20%
       let h05Status = 'INSUFFICIENT_DATA';
       let h05Detail = '缺少 S&P 500 50MA 广度 (S5FI) 实测值，未接入完整成分股前严格显示证据不足。';
-      if (u.s5fi !== null) {
-        h05Status = u.s5fi < 20 ? 'TRIGGERED' : (u.s5fi < 35 ? 'WATCH' : 'NORMAL');
-        h05Detail = `当前 50MA 广度 ${u.s5fi}%，${u.s5fi < 20 ? '跌破 20% 广泛超卖区（非必然见底信号）。' : '尚未进入极端超卖区。'}`;
+      if (effS5fi !== null) {
+        h05Status = effS5fi < 20 ? 'TRIGGERED' : (effS5fi < 35 ? 'WATCH' : 'NORMAL');
+        h05Detail = `当前 50MA 广度 ${effS5fi}%${effS5th !== null ? `（200MA 广度 ${effS5th}%）` : ''}，${effS5fi < 20 ? '跌破 20% 广泛超卖区（非必然见底信号）。' : '尚未进入极端超卖区。'}`;
       }
       rules.push({ id: 'H05', title: 'S&P 500 50MA 市场广度超卖（<20%）', cls: 'S/D', status: h05Status, threshold: 'S5FI < 20%（极值 2%–15%）', detail: h05Detail, tab: 'equities' });
 
@@ -939,10 +953,11 @@ if __name__ == "__main__":
 
       // H13: GLD Holdings > 1400 tonnes
       const gldDiff = +(m.gldTonnes.val - 1400).toFixed(2);
+      const gldDailyDelta = +(m.gldTonnes.val - m.gldTonnes.prev).toFixed(2);
       rules.push({
         id: 'H13', title: 'GLD 实物持仓突破 1,400 吨关口', cls: 'S/D', status: m.gldTonnes.val > 1400 ? 'TRIGGERED' : 'NORMAL',
         threshold: 'GLD 持仓 > 1,400 公吨',
-        detail: `当前持仓 ${m.gldTonnes.val.toLocaleString()} 吨（2026-11-30，单日 +${(m.gldTonnes.val - m.gldTonnes.prev).toFixed(2)} 吨），距 1,400 吨右侧突破位尚差 ${Math.abs(gldDiff)} 吨。`,
+        detail: `当前持仓 ${m.gldTonnes.val.toLocaleString()} 吨（${m.gldTonnes.asOf}，单日 ${gldDailyDelta >= 0 ? '+' : ''}${gldDailyDelta} 吨），距 1,400 吨右侧突破位尚差 ${Math.abs(gldDiff)} 吨。`,
         tab: 'gold'
       });
 
@@ -980,8 +995,10 @@ if __name__ == "__main__":
           title: '1. 双波动率防守灯',
           ruleRef: 'H01',
           status: h01Status,
-          metric: `VIX ${t.VIX.price} (50MA ${effVix50}) · MOVE ${m.move.val}`,
-          sub: !vixAbove ? 'VIX 低于 50MA，未触发双波动率共振' : (u.move50 !== null ? `MOVE 50MA: ${u.move50}` : 'VIX 破均线 · 待核 MOVE 50MA')
+          metric: `VIX ${t.VIX.price} (50MA ${effVix50}) · MOVE ${effMove}`,
+          sub: effMove50 !== null
+            ? `MOVE 50MA: ${effMove50} (${effMove > effMove50 ? '站上' : '低于'}) · VIX ${vixAbove ? '站上' : '低于'} 50MA`
+            : (!vixAbove ? 'VIX 低于 50MA，未触发双波动率共振' : 'VIX 破均线 · 待核 MOVE 50MA')
         },
         {
           id: 'light-liq',
@@ -1016,16 +1033,16 @@ if __name__ == "__main__":
           state: 'ACTIVE',
           tone: 'rose',
           support: [`US 10Y 升至 ${m.dgs10.val}%、30Y 达 ${m.dgs30.val}%（>5.18%）`, `10Y 实际利率高达 ${m.dfii10.val}%`, `DXY 强势站上 ${t.DXY.price}（逼近 52W 高点）`],
-          contra: [`MOVE 回落至 ${m.move.val}（较 10 月高点 113.6 回落）`],
-          missing: u.move50 === null ? ['MOVE 50MA 均线'] : []
+          contra: [`MOVE 报 ${effMove}${effMove50 !== null ? `（${effMove > effMove50 ? '高于' : '低于'} 50MA ${effMove50}）` : ''}`],
+          missing: effMove50 === null ? ['MOVE 50MA 均线'] : []
         },
         {
           name: '跨市场压力',
           state: 'ELEVATED',
           tone: 'amber',
-          support: [`SOFR-IORB 利差 +${sofrIorbBp}bp 转正`, `BTC 单日大跌 ${t.BTC.chgPct}%，VIX 升至 ${t.VIX.price}`],
-          contra: [`现货黄金上涨 +${t.XAU.chgPct}%，未出现无差别抛售`, `HY OAS 近 5 日自 377bp 收窄至 ${m.hyOas.val}bp`],
-          missing: u.move50 === null ? ['MOVE 50MA 均线（VIX 50MA 已实算为 19.57）'] : []
+          support: [`SOFR-IORB 利差 +${sofrIorbBp}bp 转正`, `BTC 单日变动 ${t.BTC.chgPct}%，VIX 报 ${t.VIX.price}`],
+          contra: [`现货黄金 ${t.XAU.chgPct >= 0 ? '+' : ''}${t.XAU.chgPct}%，未出现无差别抛售`, `HY OAS 报 ${m.hyOas.val}bp`],
+          missing: effMove50 === null ? [`MOVE 50MA 均线（VIX 50MA 已实算为 ${effVix50}）`] : []
         },
         {
           name: '估值和杠杆脆弱',
@@ -1047,23 +1064,24 @@ if __name__ == "__main__":
           name: '风险偏好扩张',
           state: 'WEAK',
           tone: 'slate',
-          support: [`SOXX 半导体日内反弹 +${t.SOXX.chgPct}%，XLK +1.10%`],
-          contra: [`CNN 恐慌贪婪指数 ${m.cnnFg.val}（Fear）`, `SOXX 距高点仍回撤 ${calcDrawdownPct(t.SOXX.price, t.SOXX.high52).toFixed(1)}%，BTC 重挫`],
-          missing: u.s5fi === null ? ['S&P 500 50MA 市场广度'] : []
+          support: [`SOXX 半导体日内变动 ${t.SOXX.chgPct >= 0 ? '+' : ''}${t.SOXX.chgPct}%${effS5fi !== null ? `，S&P 500 50MA 广度 ${effS5fi}%` : ''}`],
+          contra: [`CNN 恐慌贪婪指数 ${m.cnnFg.val}（${m.cnnFg.label}）`, `SOXX 距高点仍回撤 ${calcDrawdownPct(t.SOXX.price, t.SOXX.high52).toFixed(1)}%`],
+          missing: effS5fi === null ? ['S&P 500 50MA 市场广度'] : []
         },
         {
           name: '出清 / 修复阶段',
-          state: u.s5fi !== null && u.hyg50 !== null ? (u.s5fi < 20 && t.HYG.price > u.hyg50 ? 'ACTIVE' : 'NOT_MET') : 'INSUFFICIENT_DATA',
+          state: effS5fi !== null && effHyg50 !== null ? (effS5fi < 20 && t.HYG.price > effHyg50 ? 'ACTIVE' : 'NOT_MET') : 'INSUFFICIENT_DATA',
           tone: 'slate',
-          support: [`HY OAS 较前高 377bp 小幅回落至 ${m.hyOas.val}bp`, `GLD 持仓单日净增 +4.56 吨`],
-          contra: [`HYG ($${t.HYG.price.toFixed(2)}) 仍低于实测 50MA ($${effHyg50.toFixed(2)})`, `AAPL 仅回撤 ${aaplDd.toFixed(1)}%，权重股尚未全面补跌`],
-          missing: [u.s5fi === null ? 'S&P 500 50MA 广度 (S5FI)' : null].filter(Boolean)
+          support: [`HY OAS 报 ${m.hyOas.val}bp`, `GLD 持仓单日 ${gldDailyDelta >= 0 ? '+' : ''}${gldDailyDelta} 吨`],
+          contra: [`HYG ($${t.HYG.price.toFixed(2)}) ${t.HYG.price < effHyg50 ? '仍低于' : '高于'} 实测 50MA ($${effHyg50.toFixed(2)})`, `AAPL 回撤 ${aaplDd.toFixed(1)}%${effS5fi !== null ? `，S5FI ${effS5fi}% 未破 20%` : ''}`],
+          missing: [effS5fi === null ? 'S&P 500 50MA 广度 (S5FI)' : null].filter(Boolean)
         }
       ];
 
       return {
         spread10y2yBp, prevSpread10y2yBp, breakeven10y, sofrIorbBp, usJpSpreadSameDateBp,
         lqdIefRatio, rspSpyRatio, gdxXlkRatio, tgaWow, aaplDd, qqqDd, curveRegime,
+        effMove, effMove50, effMoveAsOf, effMoveChgPct, effS5fi, effS5th, s5fiSource,
         rules, globalLights, regimes
       };
     }
@@ -1361,7 +1379,7 @@ if __name__ == "__main__":
           rows: [
             ['US 2Y / 10Y / 30Y', `${m.dgs2.val} / ${m.dgs10.val} / ${m.dgs30.val}%`, m.dgs10.asOf],
             ['10Y 实际利率', `${m.dfii10.val}%`, m.dfii10.asOf],
-            ['MOVE / VIX', `${m.move.val} / ${t.VIX.price}`, m.move.asOf]
+            ['MOVE / VIX', `${d.effMove} / ${t.VIX.price}`, d.effMoveAsOf]
           ]
         },
         {
@@ -1496,7 +1514,7 @@ if __name__ == "__main__":
             <tr><td class="py-2 pr-2 text-slate-200">US 30Y (DGS30)</td><td class="py-2 px-2 mono font-semibold text-rose-300">${m.dgs30.val}%</td><td class="py-2 px-2 mono text-rose-300">+${Math.round((m.dgs30.val - m.dgs30.prev)*100)}bp</td><td class="py-2 pl-2 text-rose-300 font-medium">已突破 5.18% 高危预警线</td></tr>
             <tr><td class="py-2 pr-2 text-slate-200">10Y–2Y 利差</td><td class="py-2 px-2 mono font-semibold">+${d.spread10y2yBp} bp</td><td class="py-2 px-2 mono text-slate-300">+${d.spread10y2yBp - d.prevSpread10y2yBp}bp</td><td class="py-2 pl-2 text-slate-400">${d.curveRegime.desc}</td></tr>
             <tr><td class="py-2 pr-2 text-slate-200">10Y TIPS / 盈亏通胀</td><td class="py-2 px-2 mono font-semibold">${m.dfii10.val}% / ${d.breakeven10y}%</td><td class="py-2 px-2 mono text-amber-300">+${Math.round((m.dfii10.val - m.dfii10.prev)*100)}bp</td><td class="py-2 pl-2 text-slate-400">实际利率处年内高位</td></tr>
-            <tr><td class="py-2 pr-2 text-slate-200">MOVE 波动率</td><td class="py-2 px-2 mono font-semibold">${m.move.val}</td><td class="py-2 px-2 mono text-emerald-400">-1.24%</td><td class="py-2 pl-2 text-slate-400">${u.move50 !== null ? `50MA: ${u.move50} (${m.move.val > u.move50 ? '站上均线' : '低于均线'})` : '缺 50MA（待快录）'}</td></tr>
+            <tr><td class="py-2 pr-2 text-slate-200">MOVE 波动率</td><td class="py-2 px-2 mono font-semibold">${d.effMove}</td><td class="py-2 px-2 mono ${d.effMoveChgPct !== null && d.effMoveChgPct > 0 ? 'text-rose-400' : 'text-emerald-400'}">${d.effMoveChgPct !== null ? fmtPct(d.effMoveChgPct) : '--'}</td><td class="py-2 pl-2 text-slate-400">${d.effMove50 !== null ? `50MA: ${d.effMove50} (${d.effMove > d.effMove50 ? '站上均线' : '低于均线'})` : '缺 50MA（待快录）'}</td></tr>
           </tbody>
         </table>`;
 
@@ -1664,8 +1682,8 @@ if __name__ == "__main__":
           <p class="text-[11px] text-slate-400 mt-1">已通过 50 日实测收盘价精确算出，当前仍处 50MA 下方偏弱状态。</p>
         </div>
         <div class="rounded-lg border border-slate-800 bg-slate-950/60 p-3.5">
-          <div class="flex items-center justify-between mb-1"><span class="text-xs font-semibold text-white">信号 2：50MA 市场广度 &lt; 20%</span>${qualityBadge(u.s5fi !== null ? 'manual' : 'missing')}</div>
-          <div class="mono text-sm text-slate-200 mt-1">${u.s5fi !== null ? `S5FI: ${u.s5fi}%` : 'S5FI 未接入（null）'} ${u.s5th !== null ? `· S5TH: ${u.s5th}%` : ''}</div>
+          <div class="flex items-center justify-between mb-1"><span class="text-xs font-semibold text-white">信号 2：50MA 市场广度 &lt; 20%</span>${qualityBadge(d.s5fiSource)}</div>
+          <div class="mono text-sm text-slate-200 mt-1">${d.effS5fi !== null ? `S5FI: ${d.effS5fi}%` : 'S5FI 未接入（null）'} ${d.effS5th !== null ? `· S5TH: ${d.effS5th}%` : ''}</div>
           <p class="text-[11px] text-slate-400 mt-1">极值带 2%–15% 代表广泛超卖，但需防范下跌中继。</p>
         </div>
         <div class="rounded-lg border border-slate-800 bg-slate-950/60 p-3.5">

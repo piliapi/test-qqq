@@ -9,6 +9,8 @@ import io
 import json
 import os
 import pathlib
+import xml.etree.ElementTree as ET
+import zipfile
 import requests
 import pandas as pd
 import yfinance as yf
@@ -53,23 +55,86 @@ def fetch_yf(symbol: str):
 
 
 def fetch_gld_tonnes():
-    url = "https://www.spdrgoldshares.com/assets/dynamic/GLD/GLD_US_archive_EN.csv"
+    url = "https://api.spdrgoldshares.com/api/v1/historical-archive?product=gld&exchange=NYSE&lang=en"
+    r = requests.get(url, timeout=25, headers={"User-Agent": "Mozilla/5.0"})
+    r.raise_for_status()
+    z = zipfile.ZipFile(io.BytesIO(r.content))
+    ns = {"a": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
+    ss = []
+    if "xl/sharedStrings.xml" in z.namelist():
+        ss = [
+            "".join(t.text or "" for t in si.findall(".//a:t", ns))
+            for si in ET.fromstring(z.read("xl/sharedStrings.xml")).findall("a:si", ns)
+        ]
+    sheet_name = "xl/worksheets/sheet2.xml" if "xl/worksheets/sheet2.xml" in z.namelist() else "xl/worksheets/sheet1.xml"
+    rows = ET.fromstring(z.read(sheet_name)).findall(".//a:sheetData/a:row", ns)
+
+    def _parse_row(row_el):
+        vals = []
+        for c in row_el.findall("a:c", ns):
+            v = c.find("a:v", ns)
+            if v is None or v.text is None:
+                vals.append("")
+            elif c.attrib.get("t") == "s":
+                vals.append(ss[int(v.text)])
+            else:
+                vals.append(v.text)
+        return vals
+
+    parsed = [_parse_row(row_el) for row_el in rows]
+    hdr_idx = next((i for i, row in enumerate(parsed) if any("Tonnes" in str(x) for x in row)), None)
+    if hdr_idx is None:
+        return None
+    hdr = parsed[hdr_idx]
+    date_col = next((i for i, h in enumerate(hdr) if "Date" in str(h)), 0)
+    tonnes_col = next((i for i, h in enumerate(hdr) if "Tonnes" in str(h)), None)
+    if tonnes_col is None:
+        return None
+    valid = []
+    for row in parsed[hdr_idx + 1 :]:
+        if len(row) > max(date_col, tonnes_col) and row[date_col] and row[tonnes_col]:
+            try:
+                t_val = float(row[tonnes_col])
+                d_str = pd.to_datetime(row[date_col]).strftime("%Y-%m-%d")
+                valid.append((d_str, t_val))
+            except Exception:
+                continue
+    if not valid:
+        return None
+    latest_date, latest_val = valid[-1]
+    prev_val = valid[-2][1] if len(valid) > 1 else latest_val
+    return {
+        "val": round(latest_val, 2),
+        "prev": round(prev_val, 2),
+        "asOf": latest_date,
+        "source": "SPDR Gold Shares Official XLSX",
+        "quality": "current",
+    }
+
+
+def fetch_cftc_gold_cot():
+    url = (
+        "https://publicreporting.cftc.gov/resource/72hh-3qpy.json"
+        "?cftc_contract_market_code=088691&$order=report_date_as_yyyy_mm_dd%20DESC&$limit=2"
+    )
     r = requests.get(url, timeout=20, headers={"User-Agent": "Mozilla/5.0"})
     r.raise_for_status()
-    lines = [ln for ln in r.text.splitlines() if "," in ln]
-    header_idx = next((i for i, ln in enumerate(lines) if "Date" in ln and "Tonnes" in ln), None)
-    if header_idx is None:
+    rows = r.json()
+    if not rows:
         return None
-    df = pd.read_csv(io.StringIO("\n".join(lines[header_idx:])))
-    tonnes_col = [c for c in df.columns if "Tonnes" in c][0]
-    df = df.dropna(subset=[tonnes_col])
-    latest = df.iloc[-1]
-    prev = df.iloc[-2] if len(df) > 1 else latest
+    cur = rows[0]
+    prv = rows[1] if len(rows) > 1 else cur
+    net_cur = int(float(cur["m_money_positions_long_all"])) - int(float(cur["m_money_positions_short_all"]))
+    net_prv = int(float(prv["m_money_positions_long_all"])) - int(float(prv["m_money_positions_short_all"]))
+    oi_cur = int(float(cur["open_interest_all"]))
+    oi_prv = int(float(prv["open_interest_all"]))
     return {
-        "val": round(float(latest[tonnes_col]), 2),
-        "prev": round(float(prev[tonnes_col]), 2),
-        "asOf": str(latest["Date"]),
-        "source": "SPDR Gold Shares CSV",
+        "netLong": net_cur,
+        "wowChg": net_cur - net_prv,
+        "oi": oi_cur,
+        "oiWowChg": oi_cur - oi_prv,
+        "asOf": str(cur["report_date_as_yyyy_mm_dd"])[:10],
+        "source": "CFTC Disaggregated COT (COMEX Gold)",
         "quality": "current",
     }
 
@@ -139,6 +204,26 @@ def main():
             snap["macro"]["gldTonnes"] = gld
     except Exception as e:
         print(f"[WARN] SPDR GLD: {e}")
+
+    try:
+        cot = fetch_cftc_gold_cot()
+        if cot:
+            snap["macro"]["cotGold"] = cot
+    except Exception as e:
+        print(f"[WARN] CFTC COT Gold: {e}")
+
+    # Derived Fed Net Liquidity proxy ($T) = (WALCL - TGA - RRP) / 1000 when all three are in $B
+    m = snap["macro"]
+    if all(k in m and m[k].get("val") is not None for k in ("walcl", "tga", "rrp")):
+        net_liq_t = round((float(m["walcl"]["val"]) - float(m["tga"]["val"]) - float(m["rrp"]["val"])) / 1000.0, 2)
+        as_of_nl = max(str(m["walcl"].get("asOf", "")), str(m["tga"].get("asOf", "")), str(m["rrp"].get("asOf", "")))
+        snap["macro"]["netLiq"] = {
+            **snap["macro"].get("netLiq", {}),
+            "val": net_liq_t,
+            "asOf": as_of_nl,
+            "source": "FRED (WALCL - WTREGEN - RRPONTSYD)",
+            "quality": "current",
+        }
 
     # Diagnostic gating summary (read-only fallback when local MacroStateSnapshot is not merged)
     gating = {}

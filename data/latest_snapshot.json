@@ -303,6 +303,35 @@
       "asOf": "2026-12-02",
       "source": "FRED WTREGEN",
       "quality": "current"
+    },
+    "netLiq": {
+      "val": 5.77,
+      "asOf": "2026-12-09",
+      "source": "FRED PIT (WALCL - WTREGEN - RRPONTSYD)",
+      "quality": "current"
+    },
+    "rrp": {
+      "val": 0.48,
+      "prev": 0.69,
+      "asOf": "2026-12-08",
+      "source": "FRED RRPONTSYD",
+      "quality": "current"
+    },
+    "gldTonnes": {
+      "val": 1034.43,
+      "prev": 1033.01,
+      "asOf": "2026-12-09",
+      "source": "SPDR Gold Shares Official XLSX",
+      "quality": "current"
+    },
+    "cotGold": {
+      "netLong": 92294,
+      "wowChg": -9117,
+      "oi": 349733,
+      "oiWowChg": -23830,
+      "asOf": "2026-12-01",
+      "source": "CFTC Disaggregated COT (COMEX Gold)",
+      "quality": "current"
     }
   },
   "gating": {
@@ -386,6 +415,8 @@
     "breadth_cycle": {
       "sp500_above_50": 0.579158,
       "r2000_above_50": 0.343074,
+      "sp500_above_200": 0.583501,
+      "r2000_above_200": 0.375965,
       "v4_stress_count": 1,
       "spy_gt_ma20": false,
       "spy_gt_ma50": false
@@ -418,5 +449,5 @@
       "expires_at": "2026-12-31"
     }
   },
-  "macroStateSyncedAtIso": "2026-12-10T16:01:48.465878Z"
+  "macroStateSyncedAtIso": "2026-12-10T16:16:42.297905Z"
 }
