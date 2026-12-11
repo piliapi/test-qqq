@@ -778,6 +778,36 @@ if __name__ == "__main__":
 
     const charts = {};
 
+    function mergeSnapshotWithBaseline(raw) {
+      const base = JSON.parse(JSON.stringify(BASELINE_SNAPSHOT));
+      if (!raw || typeof raw !== 'object') return base;
+      const snap = raw.snapshot || raw;
+      const mergedTickers = { ...base.tickers };
+      if (snap.tickers && typeof snap.tickers === 'object') {
+        for (const [k, v] of Object.entries(snap.tickers)) {
+          if (v && typeof v === 'object') mergedTickers[k] = { ...(mergedTickers[k] || {}), ...v };
+        }
+      }
+      const mergedMacro = { ...base.macro };
+      if (snap.macro && typeof snap.macro === 'object') {
+        for (const [k, v] of Object.entries(snap.macro)) {
+          if (v && typeof v === 'object' && !Array.isArray(v)) {
+            mergedMacro[k] = { ...(mergedMacro[k] || {}), ...v };
+          } else if (v !== undefined) {
+            mergedMacro[k] = v;
+          }
+        }
+      }
+      return {
+        ...base,
+        ...snap,
+        tickers: mergedTickers,
+        macro: mergedMacro,
+        sectors: Array.isArray(snap.sectors) && snap.sectors.length ? snap.sectors : base.sectors,
+        series: snap.series && typeof snap.series === 'object' ? { ...base.series, ...snap.series } : base.series,
+      };
+    }
+
     function loadPersistedState() {
       try {
         const savedManual = localStorage.getItem('macro_monitor_manual_v2');
@@ -787,8 +817,8 @@ if __name__ == "__main__":
         const savedSnap = localStorage.getItem('macro_monitor_snapshot_v2');
         if (savedSnap) {
           const parsed = JSON.parse(savedSnap);
-          if (parsed && parsed.tickers && parsed.macro) {
-            state.snapshot = parsed;
+          if (parsed && (parsed.tickers || (parsed.snapshot && parsed.snapshot.tickers))) {
+            state.snapshot = mergeSnapshotWithBaseline(parsed);
           }
         }
         const savedKey = localStorage.getItem('macro_monitor_fred_key');
@@ -797,7 +827,7 @@ if __name__ == "__main__":
           if (el) el.value = savedKey;
         }
       } catch (e) {
-        // Ignore storage restrictions
+        state.snapshot = JSON.parse(JSON.stringify(BASELINE_SNAPSHOT));
       }
     }
 
@@ -1314,8 +1344,8 @@ if __name__ == "__main__":
             <div class="text-slate-400">${tipSpan('L策略 A1b 信用柱')}</div><div class="mono text-right ${cr.v4_a1b_credit ? 'text-rose-300' : 'text-emerald-300'}">${cr.v4_a1b_credit ? '触发' : '未触发'}</div>
           </div>
           <div class="flex flex-wrap gap-1 pt-1 border-t border-slate-800/80">
-            ${badge('HYG/IEF<MA50', !!cr.hyg_ief_lt_ma50, 'border-amber-500/40 bg-amber-500/15 text-amber-300', 'border-slate-700 bg-slate-800/60 text-slate-400')}
-            ${badge('LQD/IEF<MA50', !!cr.lqd_ief_lt_ma50, 'border-amber-500/40 bg-amber-500/15 text-amber-300', 'border-slate-700 bg-slate-800/60 text-slate-400')}
+            ${badge('HYG/IEF &lt; MA50', !!cr.hyg_ief_lt_ma50, 'border-amber-500/40 bg-amber-500/15 text-amber-300', 'border-slate-700 bg-slate-800/60 text-slate-400')}
+            ${badge('LQD/IEF &lt; MA50', !!cr.lqd_ief_lt_ma50, 'border-amber-500/40 bg-amber-500/15 text-amber-300', 'border-slate-700 bg-slate-800/60 text-slate-400')}
           </div>
         </div>
 
@@ -2260,7 +2290,7 @@ if __name__ == "__main__":
             const parsed = JSON.parse(reader.result);
             const snap = parsed.snapshot || parsed;
             if (!snap.tickers || !snap.macro) throw new Error('缺少 tickers 或 macro 字段');
-            state.snapshot = snap;
+            state.snapshot = mergeSnapshotWithBaseline(snap);
             if (parsed.manual) state.manual = { ...DEFAULT_MANUAL, ...parsed.manual };
             saveSnapshotState();
             saveManualState();
@@ -2315,21 +2345,7 @@ if __name__ == "__main__":
             const data = await res.json();
             const snap = data.snapshot || data;
             if (snap && snap.tickers && snap.macro) {
-              const base = JSON.parse(JSON.stringify(BASELINE_SNAPSHOT));
-              const mergedTickers = { ...base.tickers };
-              for (const [k, v] of Object.entries(snap.tickers)) {
-                mergedTickers[k] = { ...(mergedTickers[k] || {}), ...v };
-              }
-              const mergedMacro = { ...base.macro };
-              for (const [k, v] of Object.entries(snap.macro)) {
-                mergedMacro[k] = { ...(mergedMacro[k] || {}), ...v };
-              }
-              state.snapshot = {
-                ...base,
-                ...snap,
-                tickers: mergedTickers,
-                macro: mergedMacro,
-              };
+              state.snapshot = mergeSnapshotWithBaseline(snap);
               renderAll();
             }
           }
@@ -2338,7 +2354,12 @@ if __name__ == "__main__":
     }
     loadPersistedState();
     bindEvents();
-    renderAll();
+    try { renderAll(); } catch (e) {
+      console.error('Initial render failed, resetting to baseline:', e);
+      state.snapshot = JSON.parse(JSON.stringify(BASELINE_SNAPSHOT));
+      try { localStorage.removeItem('macro_monitor_snapshot_v2'); } catch (_) {}
+      try { renderAll(); } catch (_) {}
+    }
     tryLoadHostedSnapshot();
   </script>
 </body>

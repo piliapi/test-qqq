@@ -327,9 +327,9 @@
       "quality": "current"
     },
     "netLiq": {
-      "val": 5.87,
+      "val": 5.77,
       "asOf": "2026-12-10",
-      "source": "FRED (WALCL - WTREGEN - RRPONTSYD)",
+      "source": "FRED PIT (WALCL - WTREGEN - RRPONTSYD)",
       "quality": "current"
     },
     "rrp": {
@@ -364,10 +364,14 @@
     }
   },
   "gating": {
-    "l_credit_proxy": {
+    "schema_version": "1.0.0",
+    "signal_close_date": "2026-12-10",
+    "effective_intraday_date": "2026-12-11",
+    "l_a1b_credit": {
       "hyg_lt_ma50": true,
       "hyg_ief_lt_ma50": true,
-      "credit_pillar_proxy_on": true
+      "v4_a1b_credit": true,
+      "stress_count": 2
     },
     "terbos_b4": {
       "hyg_ief_lt_ma50": true,
@@ -387,10 +391,10 @@
   "generatedAtIso": "2026-12-11T11:39:29.443848Z",
   "macro_state": {
     "schema_version": "1.0.0",
-    "signal_close_date": "2026-12-09",
-    "effective_intraday_date": "2026-12-10",
+    "signal_close_date": "2026-12-10",
+    "effective_intraday_date": "2026-12-11",
     "data_lineage": {
-      "L1_zero_lag_close": "2026-12-09",
+      "L1_zero_lag_close": "2026-12-10",
       "L2_fred_lag_sessions": 2,
       "L2_gld_holdings_lag_sessions": 1,
       "L3_advisory_only": [
@@ -404,44 +408,50 @@
       "vix1d": 22.54,
       "move": 93.5121,
       "vix_expected_daily_move_pct": 1.295625,
-      "vix_median252": 17.37,
+      "vix_median252": 17.385,
       "vix_le_median252": false,
       "term_inverted": false,
       "short_gamma_spike": true,
       "vix9d_vix_ratio": 1.04631,
-      "vix_pct252": 0.805556,
-      "move_pct252": 0.78373,
+      "vix_pct252": 0.803571,
+      "move_pct252": 0.781746,
       "dual_vol_alert": false,
-      "dual_vol_pct252": 0.78373
+      "dual_vol_pct252": 0.781746
     },
     "credit_rate": {
       "hyg_lt_ma50": true,
       "hyg_ief_lt_ma50": true,
+      "hyg_ief_gt_ma20": false,
       "lqd_ief_lt_ma50": true,
       "b4_credit_filter": true,
+      "b4_credit_filter_v2": true,
       "v4_a1b_credit": true,
       "ief_lt_ma50": false,
       "hy_oas": 3.63,
-      "hy_oas_chg20": 0.21,
-      "hy_oas_z63": 0.734341,
+      "hy_oas_chg20": 0.29,
+      "hy_oas_z63": 1.061337,
       "dfii10": 2.89,
-      "dfii10_chg20": 0.26,
-      "dfii10_z63": 1.100441,
+      "dfii10_chg20": 0.23,
+      "dfii10_z63": 0.911334,
       "dgs2": 4.79,
-      "dgs10": 5.01
+      "dgs2_gt_ma50": true,
+      "dgs10": 5.01,
+      "mt_rate_tighten_legacy": true,
+      "mt_rate_tighten_v2": true,
+      "mt_rate_tighten_delta": 0
     },
     "breadth_cycle": {
-      "sp500_above_50": 0.579158,
-      "r2000_above_50": 0.343074,
-      "sp500_above_200": 0.583501,
-      "r2000_above_200": 0.375965,
-      "v4_stress_count": 1,
+      "sp500_above_50": 0.414,
+      "r2000_above_50": 0.263557,
+      "sp500_above_200": 0.531187,
+      "r2000_above_200": 0.314917,
+      "v4_stress_count": 2,
       "spy_gt_ma20": false,
       "spy_gt_ma50": false
     },
     "liquidity_fx": {
-      "usdjpy_hv20_pct252": 0.218254,
-      "gvz_pct252": 0.748016,
+      "usdjpy_hv20_pct252": 0.150794,
+      "gvz_pct252": 0.746032,
       "cadjpy_stress": false,
       "sofr_iorb_stress_non_qend": false,
       "cross_asset_deleveraging": false
@@ -454,7 +464,7 @@
       "is_tom_window": false
     },
     "advisory_l3": {
-      "fed_net_liq_b": 5774.387
+      "fed_net_liq_b": 5774.592
     },
     "override": {
       "level": "NORMAL",
@@ -467,5 +477,5 @@
       "expires_at": "2026-12-31"
     }
   },
-  "macroStateSyncedAtIso": "2026-12-10T16:16:42.297905Z"
+  "macroStateSyncedAtIso": "2026-12-11T06:49:53.942902Z"
 }
