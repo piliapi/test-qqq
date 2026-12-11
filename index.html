@@ -954,10 +954,11 @@ if __name__ == "__main__":
 
       // H03: HY OAS > 150bp
       const h03Status = m.hyOas.val > 150 ? 'WATCH' : 'NORMAL';
+      const hyOasDelta = m.hyOas.prev != null ? +(m.hyOas.val - m.hyOas.prev).toFixed(0) : null;
       rules.push({
         id: 'H03', title: '高收益债信用利差脱离 150bp 低位', cls: 'S/D', status: h03Status,
         threshold: 'HY OAS > 150 bp（结合走阔斜率）',
-        detail: `当前 HY OAS 为 ${m.hyOas.val} bp（前值 ${m.hyOas.prev} bp，近5日由 377bp 小幅回落至 360bp），显著高于 150bp 原文低位参考线，保持信用观察。`,
+        detail: `当前 HY OAS 为 ${m.hyOas.val} bp（${m.hyOas.asOf}${hyOasDelta !== null ? `，较前日 ${hyOasDelta > 0 ? '+' : ''}${hyOasDelta} bp` : ''}），${m.hyOas.val > 150 ? '显著高于 150bp 原文低位参考线，保持信用观察。' : '处于 150bp 低位参考线下方，信用利差偏紧。'}`,
         tab: 'credit-fx'
       });
 
@@ -977,29 +978,39 @@ if __name__ == "__main__":
       rules.push({ id: 'H05', title: 'S&P 500 50MA 市场广度超卖（<20%）', cls: 'S/D', status: h05Status, threshold: 'S5FI < 20%（极值 2%–15%）', detail: h05Detail, tab: 'equities' });
 
       // H06: AAPL vs QQQ drawdown divergence
-      const h06Triggered = (aaplDd > -5 && qqqDd < -20);
-      const h06Watch = (aaplDd > -5 && qqqDd <= -10);
+      const aaplResilient = aaplDd > -5;
+      const h06Triggered = (aaplResilient && qqqDd < -20);
+      const h06Watch = (aaplResilient && qqqDd <= -10);
+      const h06AaplTag = aaplResilient ? '相对抗跌，回撤 <5%' : '回撤已超 5%，开始跟随调整';
+      const h06Conclusion = h06Triggered
+        ? '满足权重股补跌背离条件（AAPL 回撤 <5% 且 QQQ 回撤 >20%）。'
+        : (aaplResilient
+          ? 'AAPL 仍相对抗跌，但 QQQ 尚未跌破 -20%，处于观察区。'
+          : (qqqDd <= -20
+            ? 'AAPL 回撤已超 5% 且 QQQ 已破 -20%，进入权重股补跌阶段。'
+            : 'AAPL 回撤已超 5%（不再属 <5% 抗跌），且 QQQ 尚未跌破 -20%，未触发单边抗跌背离。'));
       rules.push({
         id: 'H06', title: '第一权重股补跌背离（AAPL vs QQQ）', cls: 'S/H', status: h06Triggered ? 'TRIGGERED' : (h06Watch ? 'WATCH' : 'NORMAL'),
         threshold: 'AAPL 回撤 <5% 且 QQQ 回撤 >20%',
-        detail: `AAPL 距 52W 高点回撤 ${aaplDd.toFixed(2)}%（抗跌），QQQ 回撤 ${qqqDd.toFixed(2)}%（SOXX 已回撤 ${calcDrawdownPct(t.SOXX.price, t.SOXX.high52).toFixed(2)}%）。${h06Triggered ? '满足权重股补跌背离条件。' : 'AAPL 抗跌但 QQQ 尚未跌破 -20%，处于观察区。'}`,
+        detail: `AAPL 距 52W 高点回撤 ${aaplDd.toFixed(2)}%（${h06AaplTag}），QQQ 回撤 ${qqqDd.toFixed(2)}%（SOXX 已回撤 ${calcDrawdownPct(t.SOXX.price, t.SOXX.high52).toFixed(2)}%）。${h06Conclusion}`,
         tab: 'equities'
       });
 
       // H07: Margin Debt YoY
       const mdYoy = m.marginDebt.yoyPct;
       rules.push({
-        id: 'H07', title: 'FINRA Margin Debt 杠杆周期出清', cls: 'S/D', status: mdYoy > 20 ? 'WATCH' : (mdYoy <= -10 ? 'NORMAL' : 'NORMAL'),
+        id: 'H07', title: 'FINRA Margin Debt 杠杆周期出清', cls: 'S/D', status: mdYoy > 20 ? 'WATCH' : 'NORMAL',
         threshold: '扩张预警 >+20% / 出清带 -10% 至 -45%',
-        detail: `2026-10 余额 $${m.marginDebt.val}B，同比 +${mdYoy}%（环比 ${m.marginDebt.momPct}%），仍处高杠杆扩张期，尚未进入去杠杆出清带。`,
+        detail: `${m.marginDebt.asOf} 余额 $${m.marginDebt.val}B，同比 ${mdYoy >= 0 ? '+' : ''}${mdYoy}%（环比 ${m.marginDebt.momPct >= 0 ? '+' : ''}${m.marginDebt.momPct}%），${mdYoy > 20 ? '仍处高杠杆扩张期，尚未进入去杠杆出清带。' : (mdYoy <= -10 ? '已进入去杠杆出清带。' : '杠杆增速处于中性区间。')}`,
         tab: 'equities'
       });
 
       // H08: 30Y Treasury > 5.18% (from Doc 1 Module 2)
+      const dgs30DiffBp = Math.round((m.dgs30.val - 5.18) * 100);
       rules.push({
         id: 'H08', title: '美国 30Y 长端国债失衡预警（>5.18%）', cls: 'S/D', status: m.dgs30.val > 5.18 ? 'TRIGGERED' : 'NORMAL',
         threshold: 'DGS30 > 5.18%',
-        detail: `当前 30Y 收益率 ${m.dgs30.val}%（${m.dgs30.asOf}），已突破 5.18% 阈值 ${Math.round((m.dgs30.val - 5.18) * 100)} bp，且 10Y 升至 ${m.dgs10.val}%，长端久期压力显著。`,
+        detail: `当前 30Y 收益率 ${m.dgs30.val}%（${m.dgs30.asOf}），${m.dgs30.val > 5.18 ? `已突破 5.18% 阈值 +${dgs30DiffBp} bp` : `低于 5.18% 警戒线 ${Math.abs(dgs30DiffBp)} bp`}，且 10Y 报 ${m.dgs10.val}%，${m.dgs30.val > 5.18 ? '长端久期压力显著。' : '长端压力暂处阈值下方。'}`,
         tab: 'liquidity'
       });
 
@@ -1021,11 +1032,13 @@ if __name__ == "__main__":
 
       // H11: Gold Deleveraging (Free open-source proxies: CFTC COT Managed Money + FRED GVZCLS!)
       let h11Status = 'WATCH';
-      let h11Detail = `免费开源替代验证：CFTC 管理基金净多头周减 ${Math.abs(m.cotGold.wowChg).toLocaleString()} 手至 ${m.cotGold.netLong.toLocaleString()} 手（16个月新低，显著去杠杆），FRED 黄金波动率 GVZCLS 自 35.84 回落至 ${m.gvz.val}。原付费 DSI 未接入，已独立标注为免费替代代理。`;
+      const cotWowVerb = m.cotGold.wowChg >= 0 ? '增' : '减';
+      const gvzRef = m.gvz.wkAgo != null ? `较一周前 (${m.gvz.wkAgo}) 变动至 ${m.gvz.val}` : `当前为 ${m.gvz.val}`;
+      let h11Detail = `免费开源替代验证：CFTC 管理基金净多头周${cotWowVerb} ${Math.abs(m.cotGold.wowChg).toLocaleString()} 手至 ${m.cotGold.netLong.toLocaleString()} 手，FRED 黄金波动率 GVZCLS ${gvzRef}。原付费 DSI 未接入，已独立标注为免费替代代理。`;
       if (u.goldDsi !== null && u.comexOi5d !== null) {
         const hit = u.goldDsi < 30 && u.comexOi5d < 0;
         h11Status = hit ? 'TRIGGERED' : 'NORMAL';
-        h11Detail = `人工 DSI=${u.goldDsi}，COMEX OI 5日变动 ${u.comexOi5d} 手；同时 CFTC 净多头已降至 ${m.cotGold.netLong.toLocaleString()} 手（16个月低位）。`;
+        h11Detail = `人工 DSI=${u.goldDsi}，COMEX OI 5日变动 ${u.comexOi5d} 手；同时 CFTC 净多头报 ${m.cotGold.netLong.toLocaleString()} 手。`;
       }
       rules.push({ id: 'H11', title: '黄金去杠杆出清三信号（OI降 + 量增 + DSI<30）', cls: 'S/D/H', status: h11Status, threshold: 'OI 5日<0 且 DSI<30', detail: h11Detail, tab: 'gold' });
 
@@ -1043,7 +1056,7 @@ if __name__ == "__main__":
       rules.push({
         id: 'H13', title: 'GLD 实物持仓突破 1,400 吨关口', cls: 'S/D', status: m.gldTonnes.val > 1400 ? 'TRIGGERED' : 'NORMAL',
         threshold: 'GLD 持仓 > 1,400 公吨',
-        detail: `当前持仓 ${m.gldTonnes.val.toLocaleString()} 吨（${m.gldTonnes.asOf}，单日 ${gldDailyDelta >= 0 ? '+' : ''}${gldDailyDelta} 吨），距 1,400 吨右侧突破位尚差 ${Math.abs(gldDiff)} 吨。`,
+        detail: `当前持仓 ${m.gldTonnes.val.toLocaleString()} 吨（${m.gldTonnes.asOf}，单日 ${gldDailyDelta >= 0 ? '+' : ''}${gldDailyDelta} 吨），${m.gldTonnes.val > 1400 ? `已突破 1,400 吨右侧关口 +${Math.abs(gldDiff)} 吨。` : `距 1,400 吨右侧突破位尚差 ${Math.abs(gldDiff)} 吨。`}`,
         tab: 'gold'
       });
 
@@ -1051,10 +1064,17 @@ if __name__ == "__main__":
       const goldCrash = t.XAU.chgPct < -2;
       const btcCrash = t.BTC.chgPct < -5;
       const h15Status = (goldCrash && btcCrash) ? 'TRIGGERED' : (btcCrash || goldCrash ? 'WATCH' : 'NORMAL');
+      const h15Detail = (goldCrash && btcCrash)
+        ? `今日黄金（${fmtPct(t.XAU.chgPct)}，跌破 -2%）与 BTC（${fmtPct(t.BTC.chgPct)}，跌破 -5%）同步暴跌，触发“无差别变现”流动性危机红灯！`
+        : (btcCrash
+          ? `今日 BTC 跌破 -5% 阈值（${fmtPct(t.BTC.chgPct)}，$${t.BTC.price.toLocaleString()}），但现货黄金报 ${fmtPct(t.XAU.chgPct)}（$${t.XAU.price.toLocaleString()}，未破 -2%），属单边风险资产抛售，未触发双杀红灯。`
+          : (goldCrash
+            ? `今日现货黄金跌破 -2% 阈值（${fmtPct(t.XAU.chgPct)}，$${t.XAU.price.toLocaleString()}），但 BTC 报 ${fmtPct(t.BTC.chgPct)}（$${t.BTC.price.toLocaleString()}，未破 -5%），暂未触发双杀红灯。`
+            : `今日现货黄金 ${fmtPct(t.XAU.chgPct)}（$${t.XAU.price.toLocaleString()}）、BTC ${fmtPct(t.BTC.chgPct)}（$${t.BTC.price.toLocaleString()}），均未触发暴跌阈值，无“无差别变现”危机信号。`));
       rules.push({
         id: 'H15', title: '黄金与 BTC 同日暴跌（流动性危机警报）', cls: 'S/D/H', status: h15Status,
         threshold: '单日黄金 < -2% AND BTC < -5%',
-        detail: `今日 BTC 暴跌 ${t.BTC.chgPct}%（$${t.BTC.price.toLocaleString()}），但现货黄金大涨 +${t.XAU.chgPct}%（$${t.XAU.price.toLocaleString()}），属风险资产抛售而非“无差别变现”危机，暂未触发双杀红灯。`,
+        detail: h15Detail,
         tab: 'gold'
       });
 
@@ -1075,6 +1095,7 @@ if __name__ == "__main__":
       rules.push({ id: 'H18', title: 'AI 算力云厂个券深度折价（<75）', cls: 'S/D', status: h18Status, threshold: '个券净价 < 75（面值 100）', detail: h18Detail, tab: 'credit-fx' });
 
       // Global 4 Risk Lights (Doc 1 Top Banner + Doc 2 Strict Governance)
+      const hygBelow50 = t.HYG.price < effHyg50;
       const globalLights = [
         {
           id: 'light-vol',
@@ -1090,17 +1111,19 @@ if __name__ == "__main__":
           id: 'light-liq',
           title: '2. 流动性危机灯',
           ruleRef: 'H02 / H15',
-          status: (sofrIorbBp > 0 || (goldCrash && btcCrash)) ? 'TRIGGERED' : (btcCrash ? 'WATCH' : 'NORMAL'),
-          metric: `SOFR-IORB +${sofrIorbBp}bp · BTC ${t.BTC.chgPct}%`,
-          sub: sofrIorbBp > 0 ? 'SOFR-IORB 转正，短期融资偏紧' : '金/币未现同步暴跌'
+          status: (sofrIorbBp > 0 || (goldCrash && btcCrash)) ? 'TRIGGERED' : ((btcCrash || goldCrash) ? 'WATCH' : 'NORMAL'),
+          metric: `SOFR-IORB ${sofrIorbBp >= 0 ? '+' : ''}${sofrIorbBp}bp · BTC ${fmtPct(t.BTC.chgPct)}`,
+          sub: sofrIorbBp > 0
+            ? 'SOFR-IORB 转正，短期融资偏紧'
+            : ((goldCrash && btcCrash) ? '黄金与 BTC 同步暴跌，流动性警报' : (btcCrash ? 'BTC 单边破 -5%，黄金未同步暴跌' : (goldCrash ? '黄金单边破 -2%，BTC 未同步暴跌' : '资金面平稳 · 金/币未现同步暴跌')))
         },
         {
           id: 'light-credit',
           title: '3. 信用破位灯',
           ruleRef: 'H03 / H04',
-          status: (t.HYG.price < effHyg50 && m.hyOas.val > 150) ? 'TRIGGERED' : 'WATCH',
+          status: (hygBelow50 && m.hyOas.val > 150) ? 'TRIGGERED' : (m.hyOas.val > 150 || hygBelow50 ? 'WATCH' : 'NORMAL'),
           metric: `HY OAS ${m.hyOas.val}bp · HYG $${t.HYG.price.toFixed(2)}`,
-          sub: `HYG 低于 50MA ($${effHyg50.toFixed(2)}) · CoreWeave CDS 1534bp`
+          sub: `HYG ${hygBelow50 ? '低于' : '站上'} 50MA ($${effHyg50.toFixed(2)}) · CoreWeave CDS ${m.aiCds.coreweave}bp`
         },
         {
           id: 'light-carry',
@@ -1108,58 +1131,96 @@ if __name__ == "__main__":
           ruleRef: 'H08 / H10',
           status: m.dgs30.val > 5.18 ? 'TRIGGERED' : 'WATCH',
           metric: `US30Y ${m.dgs30.val}% · JGB10Y ${m.jgb10.val}%`,
-          sub: `USD/JPY ${t.USDJPY.price.toFixed(2)} · 30Y 破 5.18%`
+          sub: `USD/JPY ${t.USDJPY.price.toFixed(2)} · 30Y ${m.dgs30.val > 5.18 ? '破 5.18%' : '低于 5.18%'}`
         }
       ];
 
       // 6 Multi-Label Market Regimes (Doc 2 Section 12.3)
+      const crossStressSupport = [];
+      const crossStressContra = [];
+      if (sofrIorbBp > 0) crossStressSupport.push(`SOFR-IORB 利差 +${sofrIorbBp}bp 转正，回购偏紧`);
+      else crossStressContra.push(`SOFR-IORB 利差 ${sofrIorbBp}bp 处于零轴下方，回购平稳`);
+      if (t.BTC.chgPct < -5 || t.VIX.price >= 20) crossStressSupport.push(`BTC 单日 ${fmtPct(t.BTC.chgPct)}，VIX 报 ${t.VIX.price}`);
+      else crossStressContra.push(`BTC 单日 ${fmtPct(t.BTC.chgPct)}，VIX 报 ${t.VIX.price}（未见恐慌尖峰）`);
+      if (goldCrash) crossStressSupport.push(`现货黄金单日 ${fmtPct(t.XAU.chgPct)}（跌破 -2%）`);
+      else crossStressContra.push(`现货黄金 ${fmtPct(t.XAU.chgPct)}，未出现无差别抛售`);
+      crossStressContra.push(`HY OAS 报 ${m.hyOas.val}bp`);
+
+      const monExpSupport = [];
+      const monExpContra = [`ON RRP 余额已耗尽至 $${m.rrp.val}B，缓冲垫消失`, `高利率抑制私人信贷扩张`];
+      if (tgaWow <= 0) monExpSupport.push(`TGA 周环比降 $${Math.abs(tgaWow)}B，财政释放流动性`);
+      else monExpContra.unshift(`TGA 周环比升 +$${tgaWow}B，财政回笼流动性`);
+      monExpSupport.push(`中国央行 3M 买断式加量 +${m.pboc.outright3mNet} 亿且 DR007 ${m.pboc.dr007}%`);
+      monExpSupport.push(`Fed 净流动性代理维持 $${m.netLiq.val}T`);
+
+      const bottomSupport = [`HY OAS 报 ${m.hyOas.val}bp`, `GLD 持仓单日 ${gldDailyDelta >= 0 ? '+' : ''}${gldDailyDelta} 吨`];
+      const bottomContra = [];
+      if (!hygBelow50) bottomSupport.push(`HYG ($${t.HYG.price.toFixed(2)}) 已站上 50MA ($${effHyg50.toFixed(2)})`);
+      else bottomContra.push(`HYG ($${t.HYG.price.toFixed(2)}) 仍低于实测 50MA ($${effHyg50.toFixed(2)})`);
+      if (effS5fi !== null && effS5fi < 20) bottomSupport.push(`S5FI 跌破 20% 超卖线（${effS5fi}%）`);
+      else if (effS5fi !== null) bottomContra.push(`S5FI 报 ${effS5fi}%，未破 20% 超卖线`);
+      bottomContra.push(`AAPL 距 52W 高点回撤 ${aaplDd.toFixed(1)}%${aaplDd > -5 ? '（仍相对抗跌）' : '（已跌超 5%，未现深度补跌）'}`);
+
       const regimes = [
         {
           name: '金融条件收紧',
-          state: 'ACTIVE',
+          state: (m.dgs30.val > 5.18 || m.dfii10.val >= 2.2) ? 'ACTIVE' : 'WATCH',
           tone: 'rose',
-          support: [`US 10Y 升至 ${m.dgs10.val}%、30Y 达 ${m.dgs30.val}%（>5.18%）`, `10Y 实际利率高达 ${m.dfii10.val}%`, `DXY 强势站上 ${t.DXY.price}（逼近 52W 高点）`],
+          support: [`US 10Y 报 ${m.dgs10.val}%${m.dgs10.val >= 5 ? '（≥5.0%）' : ''}、30Y 报 ${m.dgs30.val}%${m.dgs30.val > 5.18 ? '（>5.18%）' : '（<5.18%）'}`, `10Y 实际利率达 ${m.dfii10.val}%`, `DXY 报 ${t.DXY.price}（52W 区间 ${t.DXY.low52}–${t.DXY.high52}）`],
           contra: [`MOVE 报 ${effMove}${effMove50 !== null ? `（${effMove > effMove50 ? '高于' : '低于'} 50MA ${effMove50}）` : ''}`],
           missing: effMove50 === null ? ['MOVE 50MA 均线'] : []
         },
         {
           name: '跨市场压力',
-          state: 'ELEVATED',
-          tone: 'amber',
-          support: [`SOFR-IORB 利差 +${sofrIorbBp}bp 转正`, `BTC 单日变动 ${t.BTC.chgPct}%，VIX 报 ${t.VIX.price}`],
-          contra: [`现货黄金 ${t.XAU.chgPct >= 0 ? '+' : ''}${t.XAU.chgPct}%，未出现无差别抛售`, `HY OAS 报 ${m.hyOas.val}bp`],
+          state: crossStressSupport.length > 0 ? 'ELEVATED' : 'NORMAL',
+          tone: crossStressSupport.length > 0 ? 'amber' : 'slate',
+          support: crossStressSupport.length > 0 ? crossStressSupport : ['当前无显著跨市场共振压力触发'],
+          contra: crossStressContra,
           missing: effMove50 === null ? [`MOVE 50MA 均线（VIX 50MA 已实算为 ${effVix50}）`] : []
         },
         {
           name: '估值和杠杆脆弱',
           state: 'ACTIVE',
           tone: 'rose',
-          support: [`Shiller CAPE ${m.cape.val}x、巴菲特指标 ${m.buffett.val}%（Fed估算 ${m.buffett.fedEst}%）`, `FINRA Margin Debt $${m.marginDebt.val}B（同比 +${m.marginDebt.yoyPct}%）`],
-          contra: [`SPX 远期 PE 已回落至 ${m.fwdPe.val}x`, `10 月 Margin Debt 环比微降 ${m.marginDebt.momPct}%`],
+          support: [`Shiller CAPE ${m.cape.val}x、巴菲特指标 ${m.buffett.val}%（Fed估算 ${m.buffett.fedEst}%）`, `FINRA Margin Debt $${m.marginDebt.val}B（同比 ${m.marginDebt.yoyPct >= 0 ? '+' : ''}${m.marginDebt.yoyPct}%）`],
+          contra: [`SPX 远期 PE 已回落至 ${m.fwdPe.val}x`, `${m.marginDebt.asOf} Margin Debt 环比 ${m.marginDebt.momPct >= 0 ? '+' : ''}${m.marginDebt.momPct}%`],
           missing: []
         },
         {
           name: '货币环境扩张',
           state: 'MIXED',
           tone: 'sky',
-          support: [`TGA 周环比降 $${Math.abs(tgaWow)}B、中国央行 3M 买断式加量 +${m.pboc.outright3mNet} 亿且 DR007 ${m.pboc.dr007}%`, `Fed 净流动性代理维持 $${m.netLiq.val}T`],
-          contra: [`ON RRP 余额已耗尽至 $${m.rrp.val}B，缓冲垫消失`, `高利率抑制私人信贷扩张`],
+          support: monExpSupport,
+          contra: monExpContra,
           missing: []
         },
         {
           name: '风险偏好扩张',
-          state: 'WEAK',
+          state: (t.SOXX.chgPct > 0 && (effS5fi === null || effS5fi >= 50) && m.cnnFg.val >= 55) ? 'ACTIVE' : 'WEAK',
           tone: 'slate',
-          support: [`SOXX 半导体日内变动 ${t.SOXX.chgPct >= 0 ? '+' : ''}${t.SOXX.chgPct}%${effS5fi !== null ? `，S&P 500 50MA 广度 ${effS5fi}%` : ''}`],
-          contra: [`CNN 恐慌贪婪指数 ${m.cnnFg.val}（${m.cnnFg.label}）`, `SOXX 距高点仍回撤 ${calcDrawdownPct(t.SOXX.price, t.SOXX.high52).toFixed(1)}%`],
+          support: [
+            t.SOXX.chgPct >= 0 ? `SOXX 半导体日内走强 ${fmtPct(t.SOXX.chgPct)}` : null,
+            (effS5fi !== null && effS5fi >= 50) ? `S&P 500 50MA 广度站上 50%（${effS5fi}%）` : null,
+            m.cnnFg.val >= 55 ? `CNN 恐慌贪婪指数 ${m.cnnFg.val}（${m.cnnFg.label}）` : null
+          ].filter(Boolean).length ? [
+            t.SOXX.chgPct >= 0 ? `SOXX 半导体日内走强 ${fmtPct(t.SOXX.chgPct)}` : null,
+            (effS5fi !== null && effS5fi >= 50) ? `S&P 500 50MA 广度站上 50%（${effS5fi}%）` : null,
+            m.cnnFg.val >= 55 ? `CNN 恐慌贪婪指数 ${m.cnnFg.val}（${m.cnnFg.label}）` : null
+          ].filter(Boolean) : ['当前暂无风险偏好扩张的显著支持证据'],
+          contra: [
+            t.SOXX.chgPct < 0 ? `SOXX 半导体日内走弱 ${fmtPct(t.SOXX.chgPct)}` : null,
+            (effS5fi !== null && effS5fi < 50) ? `S&P 500 50MA 广度仅 ${effS5fi}%（低于 50%）` : null,
+            m.cnnFg.val < 55 ? `CNN 恐慌贪婪指数 ${m.cnnFg.val}（${m.cnnFg.label}）` : null,
+            `SOXX 距 52W 高点回撤 ${calcDrawdownPct(t.SOXX.price, t.SOXX.high52).toFixed(1)}%`
+          ].filter(Boolean),
           missing: effS5fi === null ? ['S&P 500 50MA 市场广度'] : []
         },
         {
           name: '出清 / 修复阶段',
-          state: effS5fi !== null && effHyg50 !== null ? (effS5fi < 20 && t.HYG.price > effHyg50 ? 'ACTIVE' : 'NOT_MET') : 'INSUFFICIENT_DATA',
+          state: effS5fi !== null && effHyg50 !== null ? (effS5fi < 20 && !hygBelow50 ? 'ACTIVE' : 'NOT_MET') : 'INSUFFICIENT_DATA',
           tone: 'slate',
-          support: [`HY OAS 报 ${m.hyOas.val}bp`, `GLD 持仓单日 ${gldDailyDelta >= 0 ? '+' : ''}${gldDailyDelta} 吨`],
-          contra: [`HYG ($${t.HYG.price.toFixed(2)}) ${t.HYG.price < effHyg50 ? '仍低于' : '高于'} 实测 50MA ($${effHyg50.toFixed(2)})`, `AAPL 回撤 ${aaplDd.toFixed(1)}%${effS5fi !== null ? `，S5FI ${effS5fi}% 未破 20%` : ''}`],
+          support: bottomSupport,
+          contra: bottomContra,
           missing: [effS5fi === null ? 'S&P 500 50MA 广度 (S5FI)' : null].filter(Boolean)
         }
       ];
@@ -1663,17 +1724,24 @@ if __name__ == "__main__":
         d.curveRegime.tone === 'rose' ? 'bg-rose-500/15 text-rose-300 border-rose-500/35' : 'bg-amber-500/15 text-amber-300 border-amber-500/35'
       }`;
 
+      const fmtBpChg = (v) => `${v > 0 ? '+' : ''}${v}bp`;
+      const bpChgCls = (v) => v > 0 ? 'text-rose-300' : (v < 0 ? 'text-emerald-400' : 'text-slate-400');
+      const dgs2Chg = Math.round((m.dgs2.val - m.dgs2.prev) * 100);
+      const dgs10Chg = Math.round((m.dgs10.val - m.dgs10.prev) * 100);
+      const dgs30Chg = Math.round((m.dgs30.val - m.dgs30.prev) * 100);
+      const spreadChg = d.spread10y2yBp - d.prevSpread10y2yBp;
+      const dfii10Chg = Math.round((m.dfii10.val - m.dfii10.prev) * 100);
       document.getElementById('rates-detail-table').innerHTML = `
         <table class="w-full text-left text-xs">
           <thead class="border-b border-slate-800 text-[11px] text-slate-400">
             <tr><th class="py-2 pr-2">指标</th><th class="py-2 px-2">当前值</th><th class="py-2 px-2">前日变动</th><th class="py-2 pl-2">告警 / 解读</th></tr>
           </thead>
           <tbody class="divide-y divide-slate-800/70">
-            <tr><td class="py-2 pr-2 text-slate-200">${tipSpan('US 2Y (DGS2)')}</td><td class="py-2 px-2 mono font-semibold">${m.dgs2.val}%</td><td class="py-2 px-2 mono text-amber-300">+${Math.round((m.dgs2.val - m.dgs2.prev)*100)}bp</td><td class="py-2 pl-2 text-slate-400">锚定政策利率路径</td></tr>
-            <tr><td class="py-2 pr-2 text-slate-200">${tipSpan('US 10Y (DGS10)')}</td><td class="py-2 px-2 mono font-semibold">${m.dgs10.val}%</td><td class="py-2 px-2 mono text-rose-300">+${Math.round((m.dgs10.val - m.dgs10.prev)*100)}bp</td><td class="py-2 pl-2 text-slate-400">突破 5.0% 压制长久期估值</td></tr>
-            <tr><td class="py-2 pr-2 text-slate-200">${tipSpan('US 30Y (DGS30)')}</td><td class="py-2 px-2 mono font-semibold text-rose-300">${m.dgs30.val}%</td><td class="py-2 px-2 mono text-rose-300">+${Math.round((m.dgs30.val - m.dgs30.prev)*100)}bp</td><td class="py-2 pl-2 text-rose-300 font-medium">已突破 5.18% 高危预警线</td></tr>
-            <tr><td class="py-2 pr-2 text-slate-200">${tipSpan('10Y–2Y 利差')}</td><td class="py-2 px-2 mono font-semibold">+${d.spread10y2yBp} bp</td><td class="py-2 px-2 mono text-slate-300">+${d.spread10y2yBp - d.prevSpread10y2yBp}bp</td><td class="py-2 pl-2 text-slate-400">${d.curveRegime.desc}</td></tr>
-            <tr><td class="py-2 pr-2 text-slate-200">${tipSpan('10Y TIPS / 盈亏通胀')}</td><td class="py-2 px-2 mono font-semibold">${m.dfii10.val}% / ${d.breakeven10y}%</td><td class="py-2 px-2 mono text-amber-300">+${Math.round((m.dfii10.val - m.dfii10.prev)*100)}bp</td><td class="py-2 pl-2 text-slate-400">实际利率处年内高位</td></tr>
+            <tr><td class="py-2 pr-2 text-slate-200">${tipSpan('US 2Y (DGS2)')}</td><td class="py-2 px-2 mono font-semibold">${m.dgs2.val}%</td><td class="py-2 px-2 mono ${bpChgCls(dgs2Chg)}">${fmtBpChg(dgs2Chg)}</td><td class="py-2 pl-2 text-slate-400">锚定政策利率路径</td></tr>
+            <tr><td class="py-2 pr-2 text-slate-200">${tipSpan('US 10Y (DGS10)')}</td><td class="py-2 px-2 mono font-semibold ${m.dgs10.val >= 5.0 ? 'text-rose-300' : ''}">${m.dgs10.val}%</td><td class="py-2 px-2 mono ${bpChgCls(dgs10Chg)}">${fmtBpChg(dgs10Chg)}</td><td class="py-2 pl-2 ${m.dgs10.val >= 5.0 ? 'text-rose-300 font-medium' : 'text-slate-400'}">${m.dgs10.val >= 5.0 ? '已站上 5.0% 压制长久期估值' : `低于 5.0% 整数关口（差 ${Math.round((5.0 - m.dgs10.val) * 100)}bp）`}</td></tr>
+            <tr><td class="py-2 pr-2 text-slate-200">${tipSpan('US 30Y (DGS30)')}</td><td class="py-2 px-2 mono font-semibold ${m.dgs30.val > 5.18 ? 'text-rose-300' : ''}">${m.dgs30.val}%</td><td class="py-2 px-2 mono ${bpChgCls(dgs30Chg)}">${fmtBpChg(dgs30Chg)}</td><td class="py-2 pl-2 ${m.dgs30.val > 5.18 ? 'text-rose-300 font-medium' : 'text-slate-400'}">${m.dgs30.val > 5.18 ? '已突破 5.18% 高危预警线' : '处于 5.18% 警戒线下方'}</td></tr>
+            <tr><td class="py-2 pr-2 text-slate-200">${tipSpan('10Y–2Y 利差')}</td><td class="py-2 px-2 mono font-semibold">${d.spread10y2yBp > 0 ? '+' : ''}${d.spread10y2yBp} bp</td><td class="py-2 px-2 mono text-slate-300">${fmtBpChg(spreadChg)}</td><td class="py-2 pl-2 text-slate-400">${d.curveRegime.desc}</td></tr>
+            <tr><td class="py-2 pr-2 text-slate-200">${tipSpan('10Y TIPS / 盈亏通胀')}</td><td class="py-2 px-2 mono font-semibold">${m.dfii10.val}% / ${d.breakeven10y}%</td><td class="py-2 px-2 mono ${bpChgCls(dfii10Chg)}">${fmtBpChg(dfii10Chg)}</td><td class="py-2 pl-2 text-slate-400">${m.dfii10.val >= 2.2 ? '实际利率处高位区间' : '实际利率处中性区间'}</td></tr>
             <tr><td class="py-2 pr-2 text-slate-200">${tipSpan('MOVE 波动率')}</td><td class="py-2 px-2 mono font-semibold">${d.effMove}</td><td class="py-2 px-2 mono ${d.effMoveChgPct !== null && d.effMoveChgPct > 0 ? 'text-rose-400' : 'text-emerald-400'}">${d.effMoveChgPct !== null ? fmtPct(d.effMoveChgPct) : '--'}</td><td class="py-2 pl-2 text-slate-400">${d.effMove50 !== null ? `50MA: ${d.effMove50} (${d.effMove > d.effMove50 ? '站上均线' : '低于均线'})` : '缺 50MA（待快录）'}</td></tr>
           </tbody>
         </table>`;
@@ -1743,6 +1811,7 @@ if __name__ == "__main__":
         </div>
       `).join('');
 
+      const jgbChg = Math.round((m.jgb10.val - m.jgb10.prev) * 100);
       document.getElementById('fx-table').innerHTML = `
         <table class="w-full text-left text-xs">
           <thead class="border-b border-slate-800 text-[11px] text-slate-400">
@@ -1752,18 +1821,20 @@ if __name__ == "__main__":
             <tr><td class="py-2 text-slate-200 font-medium">USD/JPY</td><td class="py-2 mono">${t.USDJPY.price.toFixed(2)}</td><td class="py-2 mono ${pctColor(t.USDJPY.chgPct)}">${fmtPct(t.USDJPY.chgPct)}</td><td class="py-2 text-slate-400">高位震荡；急跌代表日元升值与套息平仓</td></tr>
             <tr><td class="py-2 text-slate-200 font-medium">AUD/USD</td><td class="py-2 mono">${t.AUDUSD.price.toFixed(4)}</td><td class="py-2 mono ${pctColor(t.AUDUSD.chgPct)}">${fmtPct(t.AUDUSD.chgPct)}</td><td class="py-2 text-slate-400">商品需求与风险偏好先行代理</td></tr>
             <tr><td class="py-2 text-slate-200 font-medium">CAD/JPY</td><td class="py-2 mono">${t.CADJPY.price.toFixed(2)}</td><td class="py-2 mono ${pctColor(t.CADJPY.chgPct)}">${fmtPct(t.CADJPY.chgPct)}</td><td class="py-2 text-slate-400">典型套息交叉盘，跌破均线预警踩踏</td></tr>
-            <tr><td class="py-2 text-slate-200 font-medium">JGB 10Y (日债)</td><td class="py-2 mono">${m.jgb10.val}%</td><td class="py-2 mono text-rose-300">+${Math.round((m.jgb10.val - m.jgb10.prev)*100)}bp</td><td class="py-2 text-slate-400">BOJ 鹰派预期升温推高融资端利率</td></tr>
+            <tr><td class="py-2 text-slate-200 font-medium">JGB 10Y (日债)</td><td class="py-2 mono">${m.jgb10.val}%</td><td class="py-2 mono ${jgbChg > 0 ? 'text-rose-300' : (jgbChg < 0 ? 'text-emerald-400' : 'text-slate-400')}">${jgbChg > 0 ? '+' : ''}${jgbChg}bp</td><td class="py-2 text-slate-400">BOJ 鹰派预期升温推高融资端利率</td></tr>
           </tbody>
         </table>`;
 
       const u = state.manual;
+      const effHyg50Credit = u.hyg50 !== null ? u.hyg50 : t.HYG.ma50;
+      const hygBelowCredit = t.HYG.price < effHyg50Credit;
       document.getElementById('credit-table').innerHTML = `
         <table class="w-full text-left text-xs">
           <thead class="border-b border-slate-800 text-[11px] text-slate-400">
             <tr><th class="py-2">指标</th><th class="py-2">当前值</th><th class="py-2">质量状态</th><th class="py-2">风控注记</th></tr>
           </thead>
           <tbody class="divide-y divide-slate-800/70">
-            <tr><td class="py-2 text-slate-200">HYG 垃圾债 ETF</td><td class="py-2 mono text-rose-300">$${t.HYG.price.toFixed(2)}</td><td class="py-2">${qualityBadge('live')}</td><td class="py-2 text-rose-300">低于实测 50MA ($${(u.hyg50 || t.HYG.ma50).toFixed(2)})</td></tr>
+            <tr><td class="py-2 text-slate-200">HYG 垃圾债 ETF</td><td class="py-2 mono ${hygBelowCredit ? 'text-rose-300' : 'text-emerald-400'}">$${t.HYG.price.toFixed(2)}</td><td class="py-2">${qualityBadge('live')}</td><td class="py-2 ${hygBelowCredit ? 'text-rose-300' : 'text-emerald-400'}">${hygBelowCredit ? '低于' : '站上'}实测 50MA ($${effHyg50Credit.toFixed(2)})</td></tr>
             <tr><td class="py-2 text-slate-200">IG OAS (FRED BAMLC0A0CM)</td><td class="py-2 mono">${m.igOas.val} bp</td><td class="py-2">${qualityBadge('current')}</td><td class="py-2 text-slate-400">${m.igOas.prev != null ? `较前日 ${m.igOas.val - m.igOas.prev >= 0 ? '+' : ''}${m.igOas.val - m.igOas.prev}bp` : 'FRED 日频'}（${m.igOas.asOf}）</td></tr>
             <tr><td class="py-2 text-slate-200">AI 算力 5Y CDS（免费公开替代）</td><td class="py-2 mono text-rose-300">CW ${m.aiCds.coreweave}bp</td><td class="py-2">${qualityBadge('proxy_free')}</td><td class="py-2 text-slate-300">Oracle ${m.aiCds.oracle}bp / NVDA ${m.aiCds.nvidia}bp（${m.aiCds.asOf}）</td></tr>
           </tbody>
@@ -1827,8 +1898,8 @@ if __name__ == "__main__":
       const rspDd = calcDrawdownPct(t.RSP.price, t.RSP.high52);
       const spyDd = calcDrawdownPct(t.SPY.price, t.SPY.high52);
       const kpis = [
-        { label: 'CAPE / 巴菲特指标', val: `${m.cape.val}x / ${m.buffett.val}%`, sub: `Fed/VTI 估算 ${m.buffett.fedEst}%（远超 200% 警戒线）`, asOf: m.buffett.asOf, q: 'current' },
-        { label: 'AAII 散户多空情绪 (免费替代)', val: `多 ${m.aaii.bull}% / 空 ${m.aaii.bear}%`, sub: `多空差 +${m.aaii.spread}%（较上周 ${m.aaii.prevSpread}% 反弹）`, asOf: m.aaii.asOf, q: 'proxy_free' },
+        { label: 'CAPE / 巴菲特指标', val: `${m.cape.val}x / ${m.buffett.val}%`, sub: `Fed/VTI 估算 ${m.buffett.fedEst}%（${m.buffett.fedEst >= 200 ? '远超 200% 警戒线' : '低于 200% 警戒线'}）`, asOf: m.buffett.asOf, q: 'current' },
+        { label: 'AAII 散户多空情绪 (免费替代)', val: `多 ${m.aaii.bull}% / 空 ${m.aaii.bear}%`, sub: `多空差 ${m.aaii.spread >= 0 ? '+' : ''}${m.aaii.spread}%（较上周 ${m.aaii.prevSpread >= 0 ? '+' : ''}${m.aaii.prevSpread}% ${m.aaii.spread >= m.aaii.prevSpread ? '反弹' : '回落'}）`, asOf: m.aaii.asOf, q: 'proxy_free' },
         { label: 'Cboe 股票 Put/Call (免费替代)', val: `${m.cboePcr.equity}`, sub: `总 P/C ${m.cboePcr.total} · 指数 P/C ${m.cboePcr.indexOpt}（CNN ${m.cnnFg.val}）`, asOf: m.cboePcr.asOf, q: 'proxy_free' },
         { label: 'RSP / SPY 等权宽度代理', val: `${d.rspSpyRatio}`, sub: `RSP 回撤 ${rspDd != null ? rspDd.toFixed(2) + '%' : '—'} vs SPY ${spyDd != null ? spyDd.toFixed(2) + '%' : '—'} · VIX ${t.VIX.price}`, asOf: t.RSP.asOf || t.SPY.asOf || '—', q: 'live' }
       ];
@@ -1841,21 +1912,29 @@ if __name__ == "__main__":
         </div>
       `).join('');
 
+      const effHyg50Eq = u.hyg50 !== null ? u.hyg50 : t.HYG.ma50;
+      const hygOk = t.HYG.price >= effHyg50Eq;
+      const s5fiOversold = d.effS5fi !== null && d.effS5fi < 20;
+      const aaplSigNote = d.aaplDd > -5
+        ? 'AAPL 仍相对抗跌（回撤 <5%），尚未出现终极权重股补跌出清。'
+        : (d.aaplDd > -10
+          ? `AAPL 回撤已超 5%（${d.aaplDd.toFixed(2)}%），开始跟随大盘调整，但尚未进入深度补跌出清区（>10%）。`
+          : `AAPL 回撤已超 10%（${d.aaplDd.toFixed(2)}%），权重股补跌出清信号正在兑现。`);
       document.getElementById('bottoming-signals').innerHTML = `
-        <div class="rounded-lg border border-rose-500/40 bg-rose-950/15 p-3.5">
+        <div class="rounded-lg border ${hygOk ? 'border-emerald-500/40 bg-emerald-950/15' : 'border-rose-500/40 bg-rose-950/15'} p-3.5">
           <div class="flex items-center justify-between mb-1"><span class="text-xs font-semibold text-white">信号 1：HYG 重新站上 50MA</span>${qualityBadge('live')}</div>
-          <div class="mono text-sm text-rose-300 mt-1">HYG $${t.HYG.price.toFixed(2)} &lt; 50MA $${(u.hyg50 || t.HYG.ma50).toFixed(2)}（未修复）</div>
-          <p class="text-[11px] text-slate-400 mt-1">已通过 50 日实测收盘价精确算出，当前仍处 50MA 下方偏弱状态。</p>
+          <div class="mono text-sm ${hygOk ? 'text-emerald-300' : 'text-rose-300'} mt-1">HYG $${t.HYG.price.toFixed(2)} ${hygOk ? '&ge;' : '&lt;'} 50MA $${effHyg50Eq.toFixed(2)}（${hygOk ? '已站回修复' : '未修复'}）</div>
+          <p class="text-[11px] text-slate-400 mt-1">已通过 50 日实测收盘价精确算出，当前处于 50MA ${hygOk ? '上方修复状态' : '下方偏弱状态'}。</p>
         </div>
-        <div class="rounded-lg border border-slate-800 bg-slate-950/60 p-3.5">
+        <div class="rounded-lg border ${s5fiOversold ? 'border-amber-500/40 bg-amber-950/15' : 'border-slate-800 bg-slate-950/60'} p-3.5">
           <div class="flex items-center justify-between mb-1"><span class="text-xs font-semibold text-white">信号 2：50MA 市场广度 &lt; 20%</span>${qualityBadge(d.s5fiSource)}</div>
-          <div class="mono text-sm text-slate-200 mt-1">${d.effS5fi !== null ? `S5FI: ${d.effS5fi}%` : 'S5FI 未接入（null）'} ${d.effS5th !== null ? `· S5TH: ${d.effS5th}%` : ''}</div>
+          <div class="mono text-sm ${s5fiOversold ? 'text-amber-300' : 'text-slate-200'} mt-1">${d.effS5fi !== null ? `S5FI: ${d.effS5fi}%${s5fiOversold ? '（已破 20%）' : '（未破 20%）'}` : 'S5FI 未接入（null）'} ${d.effS5th !== null ? `· S5TH: ${d.effS5th}%` : ''}</div>
           <p class="text-[11px] text-slate-400 mt-1">极值带 2%–15% 代表广泛超卖，但需防范下跌中继。</p>
         </div>
-        <div class="rounded-lg border border-slate-800 bg-slate-950/60 p-3.5">
+        <div class="rounded-lg border ${d.aaplDd <= -10 ? 'border-amber-500/40 bg-amber-950/15' : 'border-slate-800 bg-slate-950/60'} p-3.5">
           <div class="flex items-center justify-between mb-1"><span class="text-xs font-semibold text-white">信号 3：AAPL vs QQQ 权重股补跌</span>${qualityBadge('live')}</div>
           <div class="mono text-sm text-slate-200 mt-1">AAPL ${d.aaplDd.toFixed(2)}% vs QQQ ${d.qqqDd.toFixed(2)}%</div>
-          <p class="text-[11px] text-slate-400 mt-1">AAPL 仍相对抗跌（回撤 &lt;5%），尚未出现终极权重股补跌出清。</p>
+          <p class="text-[11px] text-slate-400 mt-1">${aaplSigNote}</p>
         </div>`;
     }
 
@@ -1937,17 +2016,19 @@ if __name__ == "__main__":
       `).join('');
 
       const gldPct = Math.min(100, Math.round((m.gldTonnes.val / 1400) * 100));
+      const xauBroken = t.XAU.chgPct < -2;
+      const btcBroken = t.BTC.chgPct < -5;
       document.getElementById('gold-btc-panel').innerHTML = `
         <div class="grid grid-cols-2 gap-3">
-          <div class="rounded-lg border border-slate-800 bg-slate-950/60 p-3">
+          <div class="rounded-lg border ${xauBroken ? 'border-rose-500/40 bg-rose-950/20' : 'border-slate-800 bg-slate-950/60'} p-3">
             <div class="text-xs text-slate-400">现货黄金今日表现</div>
             <div class="mt-1 mono text-lg font-semibold ${pctColor(t.XAU.chgPct)}">${fmtPct(t.XAU.chgPct)}</div>
-            <div class="text-[11px] text-slate-500 mt-0.5">阈值：&lt; -2.00%（未触发）</div>
+            <div class="text-[11px] ${xauBroken ? 'text-rose-300' : 'text-slate-500'} mt-0.5">阈值：&lt; -2.00%（${xauBroken ? '已破阈值' : '未触发'}）</div>
           </div>
-          <div class="rounded-lg border border-amber-500/40 bg-amber-950/20 p-3">
+          <div class="rounded-lg border ${btcBroken ? 'border-amber-500/40 bg-amber-950/20' : 'border-slate-800 bg-slate-950/60'} p-3">
             <div class="text-xs text-slate-400">BTC 今日表现</div>
-            <div class="mt-1 mono text-lg font-semibold text-rose-400">${fmtPct(t.BTC.chgPct)}</div>
-            <div class="text-[11px] text-amber-300 mt-0.5">阈值：&lt; -5.00%（单边已破）</div>
+            <div class="mt-1 mono text-lg font-semibold ${pctColor(t.BTC.chgPct)}">${fmtPct(t.BTC.chgPct)}</div>
+            <div class="text-[11px] ${btcBroken ? 'text-amber-300' : 'text-slate-500'} mt-0.5">阈值：&lt; -5.00%（${btcBroken ? '单边已破' : '未触发'}）</div>
           </div>
         </div>
         <div class="rounded-lg border border-slate-800 bg-slate-950/60 p-3">
