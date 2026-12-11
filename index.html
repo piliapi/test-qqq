@@ -197,7 +197,7 @@
           <div class="mb-3 flex items-center justify-between">
             <div>
               <h3 class="text-sm font-semibold text-white">美债收益率曲线与实际利率（FRED）</h3>
-              <p class="text-[11px] text-slate-400">2Y / 10Y / 30Y 名义收益率及 10Y TIPS 实际利率（%）· 2026-11-25 至 12-01</p>
+              <p id="sub-overview-yields" class="text-[11px] text-slate-400">2Y / 10Y / 30Y 名义收益率及 10Y TIPS 实际利率（%）</p>
             </div>
             <span class="rounded bg-emerald-500/15 px-2 py-0.5 text-[10px] font-medium text-emerald-300 border border-emerald-500/30">current</span>
           </div>
@@ -210,7 +210,7 @@
           <div class="mb-3 flex items-center justify-between">
             <div>
               <h3 class="text-sm font-semibold text-white">核心标的距 52 周高点回撤（%）</h3>
-              <p class="text-[11px] text-slate-400">VOO / QQQ / SOXX / SPY / IWM / RSP / AAPL · 2026-12-03 盘中实测</p>
+              <p id="sub-overview-drawdown" class="text-[11px] text-slate-400">VOO / QQQ / SOXX / SPY / IWM / RSP / AAPL</p>
             </div>
             <span class="rounded bg-emerald-500/15 px-2 py-0.5 text-[10px] font-medium text-emerald-300 border border-emerald-500/30">live</span>
           </div>
@@ -286,7 +286,7 @@
           <div class="mb-3 flex items-center justify-between">
             <div>
               <h3 class="text-sm font-semibold text-white">日本 10Y 国债收益率（JGB 10Y）与套息环境</h3>
-              <p class="text-[11px] text-slate-400">来源：日本财务省 / YCharts（%）· 2026-11-09 至 12-02 · 监测美日利差收敛风险</p>
+              <p id="sub-jgb" class="text-[11px] text-slate-400">来源：日本财务省 Official CSV（%）· 监测美日利差收敛风险</p>
             </div>
             <span class="rounded bg-emerald-500/15 px-2 py-0.5 text-[10px] text-emerald-300 border border-emerald-500/30">current</span>
           </div>
@@ -333,7 +333,7 @@
         <div class="card p-4">
           <div class="mb-3 flex items-center justify-between">
             <div>
-              <h3 class="text-sm font-semibold text-white">美股板块日内强弱与防御轮动（2026-12-03）</h3>
+              <h3 id="title-sectors" class="text-sm font-semibold text-white">美股板块日内强弱与防御轮动</h3>
               <p class="text-[11px] text-slate-400">XLK 科技 / XLP 必需消费 / XLB 材料 / XLRE 地产 / XLU 公用事业 / GDX 金矿</p>
             </div>
             <span class="rounded bg-emerald-500/15 px-2 py-0.5 text-[10px] text-emerald-300 border border-emerald-500/30">live</span>
@@ -454,6 +454,23 @@
             </button>
           </div>
         </div>
+      </div>
+
+      <!-- Per-Indicator Data Freshness Audit Table (Actual vs Theoretical Latest Date) -->
+      <div class="card p-4" id="freshness-audit-card">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h3 class="text-sm font-semibold text-white">全量指标实际更新日期 vs 理论最新日期核查</h3>
+            <p id="freshness-summary" class="text-[11px] text-slate-400 mt-0.5">按各数据源真实发布周期（盘中/美股收盘/FRED T+1~2/周三H.4.1/周五CFTC/月频）自动比对新鲜度。</p>
+          </div>
+          <div class="flex flex-wrap gap-1.5" id="freshness-filters">
+            <button type="button" data-fresh-flt="all" class="rounded-lg border border-indigo-500/50 bg-indigo-500/20 px-2.5 py-1 text-[11px] text-indigo-200">全部</button>
+            <button type="button" data-fresh-flt="lagged" class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-[11px] text-slate-300">仅看滞后</button>
+            <button type="button" data-fresh-flt="auto" class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-[11px] text-slate-300">自动源</button>
+            <button type="button" data-fresh-flt="manual" class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-[11px] text-slate-300">人工/低频</button>
+          </div>
+        </div>
+        <div id="freshness-audit-table" class="overflow-x-auto"></div>
       </div>
 
       <!-- Source Capabilities & Health Matrix -->
@@ -886,10 +903,12 @@ if __name__ == "__main__":
       const prevSpread10y2yBp = Math.round((m.dgs10.prev - m.dgs2.prev) * 100);
       const breakeven10y = +(m.dgs10.val - m.dfii10.val).toFixed(2);
       const sofrIorbBp = Math.round((m.sofr.val - m.iorb.val) * 100);
-      const usJpSpreadSameDateBp = Math.round((m.dgs10.val - (m.jgb10Dec1 || m.jgb10.val)) * 100);
+      const usJpSpreadSameDateBp = Math.round((m.dgs10.val - m.jgb10.val) * 100);
       const lqdIefRatio = +(t.LQD.price / t.IEF.price).toFixed(4);
       const rspSpyRatio = +(t.RSP.price / t.SPY.price).toFixed(4);
-      const gdxXlkRatio = +(state.snapshot.sectors.find(s => s.symbol === 'GDX').price / state.snapshot.sectors.find(s => s.symbol === 'XLK').price).toFixed(4);
+      const gdxSec = state.snapshot.sectors.find(s => s.symbol === 'GDX') || { price: (t.GDX && t.GDX.price) || 1, chgPct: (t.GDX && t.GDX.chgPct) || 0 };
+      const xlkSec = state.snapshot.sectors.find(s => s.symbol === 'XLK') || { price: (t.XLK && t.XLK.price) || 1, chgPct: (t.XLK && t.XLK.chgPct) || 0 };
+      const gdxXlkRatio = +(gdxSec.price / xlkSec.price).toFixed(4);
       const tgaWow = +(m.tga.val - m.tga.prev).toFixed(2);
       const aaplDd = calcDrawdownPct(t.AAPL.price, t.AAPL.high52);
       const qqqDd = calcDrawdownPct(t.QQQ.price, t.QQQ.high52);
@@ -980,7 +999,7 @@ if __name__ == "__main__":
       rules.push({
         id: 'H08', title: '美国 30Y 长端国债失衡预警（>5.18%）', cls: 'S/D', status: m.dgs30.val > 5.18 ? 'TRIGGERED' : 'NORMAL',
         threshold: 'DGS30 > 5.18%',
-        detail: `当前 30Y 收益率 ${m.dgs30.val}%（2026-12-01），已突破 5.18% 阈值 ${Math.round((m.dgs30.val - 5.18) * 100)} bp，且 10Y 升至 ${m.dgs10.val}%，长端久期压力显著。`,
+        detail: `当前 30Y 收益率 ${m.dgs30.val}%（${m.dgs30.asOf}），已突破 5.18% 阈值 ${Math.round((m.dgs30.val - 5.18) * 100)} bp，且 10Y 升至 ${m.dgs10.val}%，长端久期压力显著。`,
         tab: 'liquidity'
       });
 
@@ -996,7 +1015,7 @@ if __name__ == "__main__":
       rules.push({
         id: 'H10', title: '美日 10Y 利差与日元套息平仓风险', cls: 'S/D/H', status: (m.jgb10.val >= 2.70 && t.USDJPY.price >= 158) ? 'WATCH' : 'NORMAL',
         threshold: 'JGB 10Y 飙升 + 利差裂口收敛 + 交叉盘走弱',
-        detail: `USD/JPY 报 ${t.USDJPY.price.toFixed(2)}，JGB 10Y 升至 ${m.jgb10.val}%（12-01 同日美日利差 ${usJpSpreadSameDateBp} bp），CAD/JPY 今日 ${t.CADJPY.chgPct}%，需警惕 BOJ 加息预期下的套息逆转。`,
+        detail: `USD/JPY 报 ${t.USDJPY.price.toFixed(2)}，JGB 10Y 报 ${m.jgb10.val}%（${m.dgs10.asOf}/${m.jgb10.asOf} 美日利差 ${usJpSpreadSameDateBp} bp），CAD/JPY 今日 ${t.CADJPY.chgPct}%，需警惕 BOJ 加息预期下的套息逆转。`,
         tab: 'credit-fx'
       });
 
@@ -1517,8 +1536,8 @@ if __name__ == "__main__":
           title: '信用与汇率套息', tab: 'credit-fx',
           rows: [
             ['HY OAS 利差', `${m.hyOas.val} bp`, m.hyOas.asOf],
-            ['LQD / IEF 比值', `${d.lqdIefRatio}`, '2026-12-03'],
-            ['USD/JPY & 美日利差', `${t.USDJPY.price.toFixed(2)} / ${d.usJpSpreadSameDateBp}bp`, '2026-12-01/03']
+            ['LQD / IEF 比值', `${d.lqdIefRatio}`, t.LQD.asOf || t.IEF.asOf || '—'],
+            ['USD/JPY & 美日利差', `${t.USDJPY.price.toFixed(2)} / ${d.usJpSpreadSameDateBp}bp`, `${t.USDJPY.asOf || '—'} / ${m.jgb10.asOf || '—'}`]
           ]
         },
         {
@@ -1553,6 +1572,10 @@ if __name__ == "__main__":
 
     function renderOverviewCharts() {
       const s = state.snapshot.series;
+      const subYields = document.getElementById('sub-overview-yields');
+      if (subYields && s.yieldDates && s.yieldDates.length) {
+        subYields.textContent = `2Y / 10Y / 30Y 名义收益率及 10Y TIPS 实际利率（%）· ${s.yieldDates[0]} 至 ${s.yieldDates[s.yieldDates.length - 1]}`;
+      }
       destroyChart('overviewYields');
       const ctx1 = document.getElementById('chart-overview-yields');
       if (ctx1) {
@@ -1579,6 +1602,11 @@ if __name__ == "__main__":
       }
 
       const t = state.snapshot.tickers;
+      const subDd = document.getElementById('sub-overview-drawdown');
+      if (subDd) {
+        const ddDate = (t.SPY && t.SPY.asOf) || (t.QQQ && t.QQQ.asOf) || '—';
+        subDd.textContent = `VOO / QQQ / SOXX / SPY / IWM / RSP / AAPL · ${ddDate} 收盘实测`;
+      }
       const ddKeys = ['RSP', 'AAPL', 'SPY', 'VOO', 'IWM', 'QQQ', 'SOXX'];
       const ddVals = ddKeys.map(k => +calcDrawdownPct(t[k].price, t[k].high52).toFixed(2));
       destroyChart('overviewDrawdown');
@@ -1610,8 +1638,9 @@ if __name__ == "__main__":
     function renderLiquidity(d) {
       const m = state.snapshot.macro;
       const u = state.manual;
+      const walclT = Number(m.walcl.val) > 100 ? (Number(m.walcl.val) / 1000).toFixed(2) : Number(m.walcl.val).toFixed(2);
       const kpis = [
-        { label: 'Fed 总资产 (WALCL)', val: `$${m.walcl.val}T`, sub: `净流动性 $${m.netLiq.val}T`, asOf: m.walcl.asOf, q: m.walcl.quality },
+        { label: 'Fed 总资产 (WALCL)', val: `$${walclT}T`, sub: `净流动性 $${m.netLiq.val}T`, asOf: m.walcl.asOf, q: m.walcl.quality },
         { label: 'TGA 余额 (WTREGEN)', val: `$${m.tga.val}B`, sub: `周环比 ${d.tgaWow >= 0 ? '+' : ''}$${d.tgaWow}B (${d.tgaWow < 0 ? '净投放' : '净抽水'})`, asOf: m.tga.asOf, q: m.tga.quality },
         { label: '银行准备金 / ON RRP', val: `$${m.reserves.val}T / $${m.rrp.val}B`, sub: `M2 存量 $${m.m2.val}T`, asOf: m.reserves.asOf, q: m.reserves.quality },
         { label: 'SOFR - IORB 利差', val: `${d.sofrIorbBp >= 0 ? '+' : ''}${d.sofrIorbBp} bp`, sub: `SOFR ${m.sofr.val}% vs IORB ${m.iorb.val}%`, asOf: m.sofr.asOf, q: m.sofr.quality, alert: d.sofrIorbBp > 0 }
@@ -1700,10 +1729,10 @@ if __name__ == "__main__":
       const m = state.snapshot.macro;
       const t = state.snapshot.tickers;
       const kpis = [
-        { label: 'HY OAS 信用利差', val: `${m.hyOas.val} bp`, sub: `较前日 ${m.hyOas.val - m.hyOas.prev} bp · 参考线 150bp`, asOf: m.hyOas.asOf, q: m.hyOas.quality },
-        { label: 'LQD / IEF 比值', val: `${d.lqdIefRatio}`, sub: `LQD $${t.LQD.price} / IEF $${t.IEF.price}`, asOf: '2026-12-03', q: 'live' },
+        { label: 'HY OAS 信用利差', val: `${m.hyOas.val} bp`, sub: `较前日 ${m.hyOas.prev != null ? (m.hyOas.val - m.hyOas.prev) : '—'} bp · 参考线 150bp`, asOf: m.hyOas.asOf, q: m.hyOas.quality },
+        { label: 'LQD / IEF 比值', val: `${d.lqdIefRatio}`, sub: `LQD $${t.LQD.price} / IEF $${t.IEF.price}`, asOf: t.LQD.asOf || t.IEF.asOf || '—', q: 'live' },
         { label: '美元指数 DXY', val: `${t.DXY.price}`, sub: `52W 区间 ${t.DXY.low52}–${t.DXY.high52}`, asOf: t.DXY.asOf, q: t.DXY.quality },
-        { label: '美日 10Y 利差 (同日)', val: `${d.usJpSpreadSameDateBp} bp`, sub: `US10Y ${m.dgs10.val}% vs JGB10Y ${m.jgb10Dec1}%`, asOf: '2026-12-01', q: 'current' }
+        { label: '美日 10Y 利差 (最新)', val: `${d.usJpSpreadSameDateBp} bp`, sub: `US10Y ${m.dgs10.val}% vs JGB10Y ${m.jgb10.val}%`, asOf: `${m.dgs10.asOf} / ${m.jgb10.asOf}`, q: 'current' }
       ];
       document.getElementById('credit-fx-kpis').innerHTML = kpis.map(k => `
         <div class="card p-3.5">
@@ -1735,7 +1764,7 @@ if __name__ == "__main__":
           </thead>
           <tbody class="divide-y divide-slate-800/70">
             <tr><td class="py-2 text-slate-200">HYG 垃圾债 ETF</td><td class="py-2 mono text-rose-300">$${t.HYG.price.toFixed(2)}</td><td class="py-2">${qualityBadge('live')}</td><td class="py-2 text-rose-300">低于实测 50MA ($${(u.hyg50 || t.HYG.ma50).toFixed(2)})</td></tr>
-            <tr><td class="py-2 text-slate-200">IG OAS (FRED BAMLC0A0CM)</td><td class="py-2 mono">${m.igOas.val} bp</td><td class="py-2">${qualityBadge('current')}</td><td class="py-2 text-slate-400">近5日 99→94bp 小幅收敛（${m.igOas.asOf}）</td></tr>
+            <tr><td class="py-2 text-slate-200">IG OAS (FRED BAMLC0A0CM)</td><td class="py-2 mono">${m.igOas.val} bp</td><td class="py-2">${qualityBadge('current')}</td><td class="py-2 text-slate-400">${m.igOas.prev != null ? `较前日 ${m.igOas.val - m.igOas.prev >= 0 ? '+' : ''}${m.igOas.val - m.igOas.prev}bp` : 'FRED 日频'}（${m.igOas.asOf}）</td></tr>
             <tr><td class="py-2 text-slate-200">AI 算力 5Y CDS（免费公开替代）</td><td class="py-2 mono text-rose-300">CW ${m.aiCds.coreweave}bp</td><td class="py-2">${qualityBadge('proxy_free')}</td><td class="py-2 text-slate-300">Oracle ${m.aiCds.oracle}bp / NVDA ${m.aiCds.nvidia}bp（${m.aiCds.asOf}）</td></tr>
           </tbody>
         </table>`;
@@ -1767,6 +1796,10 @@ if __name__ == "__main__":
       }
 
       destroyChart('jgb');
+      const subJgb = document.getElementById('sub-jgb');
+      if (subJgb && s.jgbDates && s.jgbDates.length) {
+        subJgb.textContent = `来源：日本财务省 Official CSV（%）· ${s.jgbDates[0]} 至 ${s.jgbDates[s.jgbDates.length - 1]} · 监测美日利差收敛风险`;
+      }
       const ctx2 = document.getElementById('chart-jgb');
       if (ctx2) {
         charts.jgb = new Chart(ctx2, {
@@ -1791,11 +1824,13 @@ if __name__ == "__main__":
       const m = state.snapshot.macro;
       const t = state.snapshot.tickers;
       const u = state.manual;
+      const rspDd = calcDrawdownPct(t.RSP.price, t.RSP.high52);
+      const spyDd = calcDrawdownPct(t.SPY.price, t.SPY.high52);
       const kpis = [
         { label: 'CAPE / 巴菲特指标', val: `${m.cape.val}x / ${m.buffett.val}%`, sub: `Fed/VTI 估算 ${m.buffett.fedEst}%（远超 200% 警戒线）`, asOf: m.buffett.asOf, q: 'current' },
         { label: 'AAII 散户多空情绪 (免费替代)', val: `多 ${m.aaii.bull}% / 空 ${m.aaii.bear}%`, sub: `多空差 +${m.aaii.spread}%（较上周 ${m.aaii.prevSpread}% 反弹）`, asOf: m.aaii.asOf, q: 'proxy_free' },
         { label: 'Cboe 股票 Put/Call (免费替代)', val: `${m.cboePcr.equity}`, sub: `总 P/C ${m.cboePcr.total} · 指数 P/C ${m.cboePcr.indexOpt}（CNN ${m.cnnFg.val}）`, asOf: m.cboePcr.asOf, q: 'proxy_free' },
-        { label: 'RSP / SPY 等权宽度代理', val: `${d.rspSpyRatio}`, sub: `RSP 回撤 -2.42% 强于 SPY -5.85% · VIX ${t.VIX.price}`, asOf: '2026-12-03', q: 'live' }
+        { label: 'RSP / SPY 等权宽度代理', val: `${d.rspSpyRatio}`, sub: `RSP 回撤 ${rspDd != null ? rspDd.toFixed(2) + '%' : '—'} vs SPY ${spyDd != null ? spyDd.toFixed(2) + '%' : '—'} · VIX ${t.VIX.price}`, asOf: t.RSP.asOf || t.SPY.asOf || '—', q: 'live' }
       ];
       document.getElementById('equities-kpis').innerHTML = kpis.map(k => `
         <div class="card p-3.5">
@@ -1850,6 +1885,11 @@ if __name__ == "__main__":
       const ctx2 = document.getElementById('chart-sectors');
       if (ctx2) {
         const sec = state.snapshot.sectors;
+        const secTitle = document.getElementById('title-sectors');
+        if (secTitle) {
+          const secDate = (sec[0] && sec[0].asOf) || (state.snapshot.tickers.XLK && state.snapshot.tickers.XLK.asOf) || '—';
+          secTitle.textContent = `美股板块日内强弱与防御轮动（${secDate}）`;
+        }
         charts.sectors = new Chart(ctx2, {
           type: 'bar',
           data: {
@@ -1879,11 +1919,13 @@ if __name__ == "__main__":
       const t = state.snapshot.tickers;
       const u = state.manual;
 
+      const gdxSec = state.snapshot.sectors.find(s => s.symbol === 'GDX') || { chgPct: (t.GDX && t.GDX.chgPct) || 0, asOf: t.GDX && t.GDX.asOf };
+      const xlkSec = state.snapshot.sectors.find(s => s.symbol === 'XLK') || { chgPct: (t.XLK && t.XLK.chgPct) || 0, asOf: t.XLK && t.XLK.asOf };
       const kpis = [
         { label: '现货黄金 XAU/USD', val: `$${t.XAU.price.toLocaleString()}`, sub: `日内 ${fmtPct(t.XAU.chgPct)}（昨收 $${t.XAU.prev}）`, asOf: t.XAU.asOf, q: 'live' },
-        { label: 'GLD 实物持仓吨数', val: `${m.gldTonnes.val.toLocaleString()} t`, sub: `单日 +${(m.gldTonnes.val - m.gldTonnes.prev).toFixed(2)}t · 距 1400t 差 ${(1400 - m.gldTonnes.val).toFixed(1)}t`, asOf: m.gldTonnes.asOf, q: 'current' },
-        { label: 'GDX / XLK 比值', val: `${d.gdxXlkRatio}`, sub: `GDX +3.14% vs XLK +1.10%`, asOf: '2026-12-03', q: 'live' },
-        { label: 'BTC / USD', val: `$${t.BTC.price.toLocaleString()}`, sub: `日内 ${fmtPct(t.BTC.chgPct)}（单日跌超 5%）`, asOf: '2026-12-03', q: 'live', alert: t.BTC.chgPct < -5 }
+        { label: 'GLD 实物持仓吨数', val: `${m.gldTonnes.val.toLocaleString()} t`, sub: `单日 ${(m.gldTonnes.val - m.gldTonnes.prev) >= 0 ? '+' : ''}${(m.gldTonnes.val - m.gldTonnes.prev).toFixed(2)}t · 距 1400t 差 ${(1400 - m.gldTonnes.val).toFixed(1)}t`, asOf: m.gldTonnes.asOf, q: 'current' },
+        { label: 'GDX / XLK 比值', val: `${d.gdxXlkRatio}`, sub: `GDX ${fmtPct(gdxSec.chgPct)} vs XLK ${fmtPct(xlkSec.chgPct)}`, asOf: gdxSec.asOf || xlkSec.asOf || '—', q: 'live' },
+        { label: 'BTC / USD', val: `$${t.BTC.price.toLocaleString()}`, sub: `日内 ${fmtPct(t.BTC.chgPct)}${t.BTC.chgPct < -5 ? '（单日跌超 5%）' : ''}`, asOf: t.BTC.asOf || '—', q: 'live', alert: t.BTC.chgPct < -5 }
       ];
       document.getElementById('gold-kpis').innerHTML = kpis.map(k => `
         <div class="card p-3.5 ${k.alert ? 'border-amber-500/50 bg-amber-950/15' : ''}">
@@ -1974,7 +2016,162 @@ if __name__ == "__main__":
       }).join('') || `<div class="col-span-2 card p-8 text-center text-xs text-slate-400">当前筛选条件下无匹配规则。</div>`;
     }
 
+    let freshnessFilter = 'all';
+
+    function calcTheoreticalDates(nowDate) {
+      const pad = n => String(n).padStart(2, '0');
+      const fmt = d => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
+      const shiftDays = (d, delta) => { const x = new Date(d.getTime()); x.setUTCDate(x.getUTCDate() + delta); return x; };
+      const lastWeekday = d => { let x = new Date(d.getTime()); while (x.getUTCDay() === 0 || x.getUTCDay() === 6) x = shiftDays(x, -1); return x; };
+      const prevBusinessDays = (d, n) => { let x = lastWeekday(d); for (let i = 0; i < n; i++) { x = shiftDays(x, -1); x = lastWeekday(x); } return x; };
+      const lastDow = (d, targetDow, minLagDays = 0) => {
+        let x = shiftDays(d, -minLagDays);
+        while (x.getUTCDay() !== targetDow) x = shiftDays(x, -1);
+        return x;
+      };
+      const prevMonth = (d, back) => {
+        const y = d.getUTCFullYear(), m = d.getUTCMonth() - back;
+        const dt = new Date(Date.UTC(y, m, 1));
+        return `${dt.getUTCFullYear()}-${pad(dt.getUTCMonth() + 1)}`;
+      };
+      const todayWd = lastWeekday(nowDate);
+      const usClose = prevBusinessDays(nowDate, 1);
+      const fredT2 = prevBusinessDays(nowDate, 2);
+      const lastWed = lastDow(nowDate, 3, 1);
+      const lastCftcTue = lastDow(nowDate, 2, 4);
+      const lastThu = lastDow(nowDate, 4, 0);
+      return {
+        intraday: fmt(todayWd),
+        usClose: fmt(usClose),
+        fredDaily: fmt(fredT2),
+        weeklyWed: fmt(lastWed),
+        weeklyCftc: fmt(lastCftcTue),
+        weeklyThu: fmt(lastThu),
+        monthlyLag1: prevMonth(nowDate, 1),
+        monthlyLag2: prevMonth(nowDate, 2),
+      };
+    }
+
+    function extractDateKey(asOf) {
+      const s = String(asOf || '').trim();
+      const m10 = s.match(/\d{4}-\d{2}-\d{2}/);
+      if (m10) return m10[0];
+      const m7 = s.match(/\d{4}-\d{2}/);
+      return m7 ? m7[0] : '';
+    }
+
+    function renderFreshnessAudit() {
+      const t = state.snapshot.tickers || {};
+      const m = state.snapshot.macro || {};
+      const s = state.snapshot.series || {};
+      const ms = state.snapshot.macro_state || {};
+      const refNow = state.snapshot.generatedAtIso ? new Date(state.snapshot.generatedAtIso) : new Date();
+      const th = calcTheoreticalDates(Number.isNaN(refNow.getTime()) ? new Date() : refNow);
+
+      const rows = [
+        // 1. 纸盘同源门控快照
+        { cat: '门控快照', name: 'MacroStateSnapshot (纸盘门控)', freq: '日(美股收盘)', mode: 'auto', src: 'data/macro/macro_state_latest.json', actual: ms.signal_close_date || '—', expected: th.usClose },
+        // 2. 美股 ETF 与板块
+        { cat: '美股/板块', name: '核心宽基 (VOO/QQQ/SOXX/SPY/IWM/RSP/AAPL)', freq: '日(美股收盘)', mode: 'auto', src: t.SPY?.source || 'yfinance', actual: t.SPY?.asOf || '—', expected: th.usClose },
+        { cat: '美股/板块', name: '信用/国债 ETF (HYG/LQD/IEF)', freq: '日(美股收盘)', mode: 'auto', src: t.HYG?.source || 'yfinance', actual: t.HYG?.asOf || '—', expected: th.usClose },
+        { cat: '美股/板块', name: '6 大板块轮动 (XLK/XLP/XLB/XLRE/XLU/GDX)', freq: '日(美股收盘)', mode: 'auto', src: t.GDX?.source || 'yfinance', actual: (state.snapshot.sectors?.[0]?.asOf) || t.GDX?.asOf || '—', expected: th.usClose },
+        // 3. 波动率与全球行情
+        { cat: '波动/外汇', name: 'VIX / VIX3M / VIX9D / VIX1D / MOVE', freq: '日(美股收盘)', mode: 'auto', src: t.VIX?.source || 'yfinance', actual: `${t.VIX?.asOf || '—'} (期限 ${t.VIX3M?.asOf || '—'})`, expected: th.usClose, cmpDate: t.VIX3M?.asOf || t.VIX?.asOf },
+        { cat: '波动/外汇', name: '美元与外汇 (DXY/USDJPY/AUDUSD/CADJPY)', freq: '日内/24h', mode: 'auto', src: t.USDJPY?.source || 'yfinance', actual: t.USDJPY?.asOf || '—', expected: th.intraday },
+        { cat: '黄金/加密', name: '现货黄金 XAU & BTC/USD', freq: '日内/24h', mode: 'auto', src: t.XAU?.source || 'yfinance', actual: t.XAU?.asOf || '—', expected: th.intraday },
+        // 4. 利率与流动性 (FRED)
+        { cat: '利率/流动', name: '美债名义收益率 (DGS2 / DGS10 / DGS30)', freq: '日(FRED T+1~2)', mode: 'auto', src: m.dgs10?.source || 'FRED', actual: m.dgs10?.asOf || '—', expected: th.fredDaily },
+        { cat: '利率/流动', name: '10Y TIPS 实际利率 (DFII10)', freq: '日(FRED T+1~2)', mode: 'auto', src: m.dfii10?.source || 'FRED', actual: m.dfii10?.asOf || '—', expected: th.fredDaily },
+        { cat: '利率/流动', name: '隔夜利率 (SOFR / IORB)', freq: '日(FRED T+1~2)', mode: 'auto', src: m.sofr?.source || 'FRED', actual: `${m.sofr?.asOf || '—'} / ${m.iorb?.asOf || '—'}`, expected: th.fredDaily, cmpDate: m.sofr?.asOf },
+        { cat: '利率/流动', name: 'ON RRP 隔夜逆回购 (RRPONTSYD)', freq: '日(美股收盘)', mode: 'auto', src: m.rrp?.source || 'FRED', actual: m.rrp?.asOf || '—', expected: th.usClose },
+        { cat: '利率/流动', name: 'Fed 总资产 / TGA / 准备金 / 净流动性', freq: '周(每周三 H.4.1)', mode: 'auto', src: 'FRED WALCL/WTREGEN/WRESBAL', actual: m.walcl?.asOf || '—', expected: th.weeklyWed },
+        { cat: '利率/流动', name: '美国广义货币 M2 (M2SL)', freq: '月(滞后1~2月)', mode: 'auto', src: m.m2?.source || 'FRED M2SL', actual: m.m2?.asOf || '—', expected: th.monthlyLag2 },
+        { cat: '利率/流动', name: '日本 10Y 国债收益率 (JGB 10Y)', freq: '日(日本工作日)', mode: 'auto', src: m.jgb10?.source || 'Japan MOF', actual: m.jgb10?.asOf || '—', expected: th.usClose },
+        { cat: '利率/流动', name: '中国央行 OMO / DR007', freq: '日(人工快录)', mode: 'manual', src: m.pboc?.source || '人工快录', actual: m.pboc?.asOf || '—', expected: th.usClose },
+        // 5. 信用与大宗
+        { cat: '信用/大宗', name: '高收益债 / 投资级利差 (HY OAS / IG OAS)', freq: '日(FRED T+1~2)', mode: 'auto', src: m.hyOas?.source || 'FRED', actual: m.hyOas?.asOf || '—', expected: th.fredDaily },
+        { cat: '信用/大宗', name: 'GLD 实物持仓吨数 & GLD ETF 价格', freq: '日(美股收盘)', mode: 'auto', src: m.gldTonnes?.source || 'SPDR', actual: m.gldTonnes?.asOf || '—', expected: th.usClose },
+        { cat: '信用/大宗', name: '黄金波动率 GVZ (GVZCLS)', freq: '日(FRED T+1~2)', mode: 'auto', src: m.gvz?.source || 'FRED GVZCLS', actual: m.gvz?.asOf || '—', expected: th.fredDaily },
+        { cat: '信用/大宗', name: 'CFTC COMEX 黄金管理基金净多头 (COT)', freq: '周(周五发周二)', mode: 'auto', src: m.cotGold?.source || 'CFTC', actual: m.cotGold?.asOf || '—', expected: th.weeklyCftc },
+        // 6. 情绪、估值与杠杆
+        { cat: '情绪/估值', name: 'CNN 恐慌与贪婪指数 (Fear & Greed)', freq: '日(盘中/收盘)', mode: 'auto', src: m.cnnFg?.source || 'CNN JSON', actual: m.cnnFg?.asOf || '—', expected: th.intraday },
+        { cat: '情绪/估值', name: 'AAII 散户多空情绪', freq: '周(每周四·人工)', mode: 'manual', src: m.aaii?.source || 'AAII', actual: m.aaii?.asOf || '—', expected: th.weeklyThu },
+        { cat: '情绪/估值', name: 'Cboe 股票 Put/Call 比值', freq: '日(人工快录)', mode: 'manual', src: m.cboePcr?.source || 'Cboe', actual: m.cboePcr?.asOf || '—', expected: th.usClose },
+        { cat: '情绪/估值', name: 'FINRA 融资融券债务 (Margin Debt)', freq: '月(滞后1~2月·人工)', mode: 'manual', src: m.marginDebt?.source || 'FINRA', actual: m.marginDebt?.asOf || '—', expected: th.monthlyLag2 },
+        { cat: '情绪/估值', name: 'Shiller CAPE / FactSet Fwd PE / 巴菲特指标', freq: '月/周(人工)', mode: 'manual', src: 'Shiller / FactSet', actual: `${m.cape?.asOf || '—'} / ${m.fwdPe?.asOf || '—'}`, expected: th.monthlyLag1, cmpDate: m.fwdPe?.asOf },
+        { cat: '情绪/估值', name: 'AI 算力 5Y CDS (CoreWeave / Oracle)', freq: '事件/周(人工)', mode: 'manual', src: m.aiCds?.source || '公开报道', actual: m.aiCds?.asOf || '—', expected: th.weeklyWed },
+      ];
+
+      const evaluated = rows.map(r => {
+        const ak = extractDateKey(r.cmpDate || r.actual);
+        const ek = extractDateKey(r.expected);
+        const isUpToDate = ak && ek ? ak >= ek : false;
+        const stateTag = isUpToDate ? 'ok' : (r.mode === 'manual' ? 'manual' : 'lagged');
+        return { ...r, isUpToDate, stateTag };
+      });
+
+      const okCnt = evaluated.filter(x => x.stateTag === 'ok').length;
+      const lagCnt = evaluated.filter(x => x.stateTag === 'lagged').length;
+      const manCnt = evaluated.filter(x => x.stateTag === 'manual').length;
+      const sumEl = document.getElementById('freshness-summary');
+      if (sumEl) {
+        sumEl.textContent = `共核查 ${evaluated.length} 项核心数据（基准日 ${th.intraday}）：最新/符合周期 ${okCnt} 项 · 自动源滞后 ${lagCnt} 项 · 人工/低频待更新 ${manCnt} 项`;
+      }
+
+      const filtered = evaluated.filter(x => {
+        if (freshnessFilter === 'lagged') return x.stateTag !== 'ok';
+        if (freshnessFilter === 'auto') return x.mode === 'auto';
+        if (freshnessFilter === 'manual') return x.mode === 'manual';
+        return true;
+      });
+
+      const badgeOf = st => st === 'ok'
+        ? '<span class="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] text-emerald-300 border border-emerald-500/30">最新/正常</span>'
+        : (st === 'lagged'
+          ? '<span class="rounded bg-rose-500/15 px-1.5 py-0.5 text-[10px] text-rose-300 border border-rose-500/30">自动源滞后</span>'
+          : '<span class="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] text-amber-300 border border-amber-500/30">人工/低频待补</span>');
+
+      const box = document.getElementById('freshness-audit-table');
+      if (box) {
+        box.innerHTML = `
+          <table class="w-full text-left text-xs">
+            <thead class="border-b border-slate-800 text-[11px] text-slate-400">
+              <tr>
+                <th class="py-2 pr-2">分类</th>
+                <th class="py-2 px-2">指标名称</th>
+                <th class="py-2 px-2">更新周期</th>
+                <th class="py-2 px-2">数据源</th>
+                <th class="py-2 px-2">实际更新日期</th>
+                <th class="py-2 px-2">理论最新日期</th>
+                <th class="py-2 pl-2">新鲜度</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800/70">
+              ${filtered.map(r => `
+                <tr class="${r.stateTag === 'lagged' ? 'bg-rose-950/15' : ''}">
+                  <td class="py-2 pr-2 text-[11px] text-slate-400 whitespace-nowrap">${r.cat}</td>
+                  <td class="py-2 px-2 font-medium text-slate-200">${r.name}</td>
+                  <td class="py-2 px-2 text-slate-400 whitespace-nowrap">${r.freq}</td>
+                  <td class="py-2 px-2 mono text-[11px] text-sky-300 whitespace-nowrap">${r.src}</td>
+                  <td class="py-2 px-2 mono font-semibold ${r.isUpToDate ? 'text-emerald-300' : 'text-amber-300'} whitespace-nowrap">${r.actual}</td>
+                  <td class="py-2 px-2 mono text-slate-300 whitespace-nowrap">${r.expected}</td>
+                  <td class="py-2 pl-2 whitespace-nowrap">${badgeOf(r.stateTag)}</td>
+                </tr>`).join('')}
+            </tbody>
+          </table>`;
+      }
+
+      document.querySelectorAll('[data-fresh-flt]').forEach(btn => {
+        const active = btn.dataset.freshFlt === freshnessFilter;
+        btn.className = active
+          ? 'rounded-lg border border-indigo-500/50 bg-indigo-500/20 px-2.5 py-1 text-[11px] text-indigo-200'
+          : 'rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-[11px] text-slate-300 hover:bg-slate-800';
+        btn.onclick = () => { freshnessFilter = btn.dataset.freshFlt; renderFreshnessAudit(); };
+      });
+    }
+
     function renderSync() {
+      renderFreshnessAudit();
       document.getElementById('source-health-table').innerHTML = `
         <table class="w-full text-left text-xs">
           <thead class="border-b border-slate-800 text-[11px] text-slate-400">

@@ -112,25 +112,25 @@
       "quality": "current"
     },
     "XLK": {
-      "price": 154.2,
-      "prev": 160.87,
-      "chgPct": -4.15,
-      "high52": 203.25,
-      "low52": 126.3816,
-      "ma50": 176.31,
-      "asOf": "2026-12-10",
-      "source": "yfinance (XLK)",
+      "price": 154.58,
+      "prev": 154.15,
+      "chgPct": 0.28,
+      "high52": 203.22,
+      "low52": 126.685,
+      "ma50": 175.4476,
+      "asOf": "2026-12-11",
+      "source": "Alpaca (XLK)",
       "quality": "current"
     },
     "XLP": {
-      "price": 89.91,
-      "prev": 91.39,
-      "chgPct": -1.62,
-      "high52": 93.75,
-      "low52": 75.0638,
-      "ma50": 88.7432,
-      "asOf": "2026-12-10",
-      "source": "yfinance (XLP)",
+      "price": 90.325,
+      "prev": 89.92,
+      "chgPct": 0.45,
+      "high52": 93.74,
+      "low52": 76.55,
+      "ma50": 88.9457,
+      "asOf": "2026-12-11",
+      "source": "Alpaca (XLP)",
       "quality": "current"
     },
     "VIX": {
@@ -253,6 +253,61 @@
       "asOf": "2026-12-10",
       "source": "yfinance (^VIX1D)",
       "quality": "current"
+    },
+    "XLB": {
+      "price": 50.18,
+      "prev": 49.76,
+      "chgPct": 0.84,
+      "high52": 54.63,
+      "low52": 43.385,
+      "ma50": 51.1783,
+      "asOf": "2026-12-11",
+      "source": "Alpaca (XLB)",
+      "quality": "current"
+    },
+    "XLRE": {
+      "price": 43.56,
+      "prev": 43.38,
+      "chgPct": 0.41,
+      "high52": 46.445,
+      "low52": 39.735,
+      "ma50": 43.0592,
+      "asOf": "2026-12-11",
+      "source": "Alpaca (XLRE)",
+      "quality": "current"
+    },
+    "XLU": {
+      "price": 42.72,
+      "prev": 42.89,
+      "chgPct": -0.4,
+      "high52": 47.78,
+      "low52": 39.05,
+      "ma50": 42.8864,
+      "asOf": "2026-12-11",
+      "source": "Alpaca (XLU)",
+      "quality": "current"
+    },
+    "GDX": {
+      "price": 78.46,
+      "prev": 78.57,
+      "chgPct": -0.14,
+      "high52": 117.07,
+      "low52": 67.93,
+      "ma50": 82.0669,
+      "asOf": "2026-12-11",
+      "source": "Alpaca (GDX)",
+      "quality": "current"
+    },
+    "GLD": {
+      "price": 338.64,
+      "prev": 338.21,
+      "chgPct": 0.13,
+      "high52": 509.575,
+      "low52": 314.01,
+      "ma50": 359.9003,
+      "asOf": "2026-12-11",
+      "source": "Alpaca (GLD)",
+      "quality": "current"
     }
   },
   "macro": {
@@ -285,9 +340,9 @@
       "quality": "current"
     },
     "sofr": {
-      "val": 3.91,
+      "val": 4.15,
       "prev": 3.91,
-      "asOf": "2026-12-09",
+      "asOf": "2026-12-10",
       "source": "FRED SOFR",
       "quality": "current"
     },
@@ -299,25 +354,26 @@
       "quality": "current"
     },
     "hyOas": {
-      "val": 365.0,
-      "prev": 360.0,
-      "asOf": "2026-12-09",
+      "val": 376.0,
+      "prev": 365.0,
+      "asOf": "2026-12-10",
       "source": "FRED BAMLH0A0HYM2",
       "quality": "current"
     },
     "igOas": {
-      "val": 95.0,
+      "val": 97.0,
       "prev": 95.0,
-      "asOf": "2026-12-09",
+      "asOf": "2026-12-10",
       "source": "FRED BAMLC0A0CM",
       "quality": "current"
     },
     "gvz": {
-      "val": 29.93,
-      "prev": 29.64,
-      "asOf": "2026-12-09",
+      "val": 30.9,
+      "prev": 29.93,
+      "asOf": "2026-12-10",
       "source": "FRED GVZCLS",
-      "quality": "current"
+      "quality": "current",
+      "wkAgo": 29.18
     },
     "tga": {
       "val": 867.52,
@@ -327,9 +383,9 @@
       "quality": "current"
     },
     "netLiq": {
-      "val": 5.77,
+      "val": 5.87,
       "asOf": "2026-12-10",
-      "source": "FRED PIT (WALCL - WTREGEN - RRPONTSYD)",
+      "source": "FRED (WALCL - WTREGEN - RRPONTSYD)",
       "quality": "current"
     },
     "rrp": {
@@ -361,6 +417,52 @@
       "asOf": "2026-12-09",
       "source": "FRED WALCL",
       "quality": "current"
+    },
+    "move": {
+      "val": 86.09,
+      "prev": 88.74,
+      "asOf": "2026-12-10",
+      "source": "yfinance (^MOVE)",
+      "quality": "current"
+    },
+    "reserves": {
+      "val": 2.99,
+      "prev": 2.91,
+      "asOf": "2026-12-09",
+      "source": "FRED WRESBAL",
+      "quality": "current",
+      "unit": "T"
+    },
+    "m2": {
+      "val": 23.53,
+      "prev": 23.41,
+      "asOf": "2026-10",
+      "source": "FRED M2SL",
+      "quality": "current",
+      "unit": "T"
+    },
+    "jgb10": {
+      "val": 2.68,
+      "prev": 2.69,
+      "asOf": "2026-12-10",
+      "source": "Japan MOF Official CSV",
+      "quality": "current"
+    },
+    "jgb10Dec1": 2.68,
+    "cnnFg": {
+      "val": 24.71,
+      "prev": 24.11,
+      "label": "Extreme Fear",
+      "asOf": "2026-12-11",
+      "source": "CNN Fear & Greed JSON",
+      "quality": "current"
+    },
+    "gldPrice": {
+      "val": 338.64,
+      "prev": 338.21,
+      "asOf": "2026-12-11",
+      "source": "Alpaca (GLD)",
+      "quality": "current"
     }
   },
   "gating": {
@@ -388,7 +490,7 @@
     }
   },
   "revision": "2026.12.11-auto",
-  "generatedAtIso": "2026-12-11T11:39:29.443848Z",
+  "generatedAtIso": "2026-12-11T14:52:42.034868Z",
   "macro_state": {
     "schema_version": "1.0.0",
     "signal_close_date": "2026-12-10",
@@ -477,5 +579,189 @@
       "expires_at": "2026-12-31"
     }
   },
-  "macroStateSyncedAtIso": "2026-12-11T06:49:53.942902Z"
+  "macroStateSyncedAtIso": "2026-12-11T06:49:53.942902Z",
+  "series": {
+    "yieldDates": [
+      "2026-11-23",
+      "2026-11-24",
+      "2026-11-25",
+      "2026-11-27",
+      "2026-11-30",
+      "2026-12-01",
+      "2026-12-02",
+      "2026-12-03",
+      "2026-12-04",
+      "2026-12-07",
+      "2026-12-08",
+      "2026-12-09"
+    ],
+    "dgs2": [
+      4.63,
+      4.63,
+      4.61,
+      4.69,
+      4.74,
+      4.84,
+      4.86,
+      4.86,
+      4.79,
+      4.79,
+      4.83,
+      4.78
+    ],
+    "dgs10": [
+      4.92,
+      4.91,
+      4.85,
+      4.94,
+      4.93,
+      5.06,
+      5.07,
+      5.08,
+      5.01,
+      5.01,
+      5.01,
+      4.92
+    ],
+    "dgs30": [
+      5.29,
+      5.3,
+      5.24,
+      5.33,
+      5.31,
+      5.41,
+      5.42,
+      5.42,
+      5.37,
+      5.37,
+      5.38,
+      5.31
+    ],
+    "dfii10": [
+      2.79,
+      2.79,
+      2.73,
+      2.79,
+      2.78,
+      2.88,
+      2.91,
+      2.95,
+      2.9,
+      2.89,
+      2.88,
+      2.81
+    ],
+    "tgaDates": [
+      "2026-10-21",
+      "2026-10-28",
+      "2026-11-04",
+      "2026-11-11",
+      "2026-11-18",
+      "2026-11-25",
+      "2026-12-02",
+      "2026-12-09"
+    ],
+    "tgaVals": [
+      952.0,
+      999.73,
+      957.18,
+      914.37,
+      916.61,
+      902.04,
+      962.7,
+      867.52
+    ],
+    "hyDates": [
+      "2026-11-25",
+      "2026-11-26",
+      "2026-11-27",
+      "2026-11-30",
+      "2026-12-01",
+      "2026-12-02",
+      "2026-12-03",
+      "2026-12-04",
+      "2026-12-07",
+      "2026-12-08",
+      "2026-12-09",
+      "2026-12-10"
+    ],
+    "hyVals": [
+      377,
+      377,
+      368,
+      360,
+      351,
+      348,
+      348,
+      355,
+      363,
+      360,
+      365,
+      376
+    ],
+    "jgbDates": [
+      "12-01",
+      "12-02",
+      "12-03",
+      "12-04",
+      "12-07",
+      "12-08",
+      "12-09",
+      "12-10"
+    ],
+    "jgbVals": [
+      2.72,
+      2.78,
+      2.81,
+      2.78,
+      2.77,
+      2.72,
+      2.69,
+      2.68
+    ]
+  },
+  "sectors": [
+    {
+      "symbol": "XLK",
+      "name": "科技",
+      "price": 154.58,
+      "chgPct": 0.28,
+      "asOf": "2026-12-11"
+    },
+    {
+      "symbol": "XLP",
+      "name": "必需消费",
+      "price": 90.33,
+      "chgPct": 0.45,
+      "asOf": "2026-12-11"
+    },
+    {
+      "symbol": "XLB",
+      "name": "原材料",
+      "price": 50.18,
+      "chgPct": 0.84,
+      "asOf": "2026-12-11"
+    },
+    {
+      "symbol": "XLRE",
+      "name": "房地产",
+      "price": 43.56,
+      "chgPct": 0.41,
+      "asOf": "2026-12-11"
+    },
+    {
+      "symbol": "XLU",
+      "name": "公用事业",
+      "price": 42.72,
+      "chgPct": -0.4,
+      "asOf": "2026-12-11"
+    },
+    {
+      "symbol": "GDX",
+      "name": "金矿股",
+      "price": 78.46,
+      "chgPct": -0.14,
+      "asOf": "2026-12-11"
+    }
+  ]
 }

@@ -4,6 +4,7 @@
 整合 FRED API + yfinance + SPDR GLD 官方 CSV + CNN Fear & Greed + AkShare (可选)
 运行后写入 data/latest_snapshot.json，供静态网页自动加载。
 """
+from concurrent.futures import ThreadPoolExecutor
 import datetime
 import io
 import json
@@ -17,7 +18,24 @@ import yfinance as yf
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT_PATH = ROOT / "data" / "latest_snapshot.json"
-FRED_KEY = os.getenv("FRED_API_KEY", "").strip()
+
+
+def _load_fred_key() -> str:
+    k = os.getenv("FRED_API_KEY", "").strip()
+    if k:
+        return k
+    for env_path in (ROOT / ".env", ROOT.parent / ".env"):
+        if env_path.is_file():
+            for line in env_path.read_text(encoding="utf-8", errors="ignore").splitlines():
+                s = line.strip()
+                if s.startswith("FRED_API_KEY="):
+                    val = s.split("=", 1)[1].strip().strip('"').strip("'")
+                    if val:
+                        return val
+    return ""
+
+
+FRED_KEY = _load_fred_key()
 
 
 def fetch_fred(series_id: str, limit: int = 10):
@@ -139,6 +157,65 @@ def fetch_cftc_gold_cot():
     }
 
 
+def fetch_cnn_fear_greed():
+    url = "https://production.dataviz.cnn.io/index/fearandgreed/graphdata"
+    headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
+    r = requests.get(url, timeout=15, headers=headers)
+    r.raise_for_status()
+    fg = r.json().get("fear_and_greed") or {}
+    if fg.get("score") is None:
+        return None
+    rating = str(fg.get("rating") or "").strip().title() or "Neutral"
+    ts = str(fg.get("timestamp") or "")[:10] or datetime.date.today().isoformat()
+    return {
+        "val": round(float(fg["score"]), 2),
+        "prev": round(float(fg["previous_close"]), 2) if fg.get("previous_close") is not None else None,
+        "label": rating,
+        "asOf": ts,
+        "source": "CNN Fear & Greed JSON",
+        "quality": "current",
+    }
+
+
+def fetch_jgb10_mof():
+    url = "https://www.mof.go.jp/english/policy/jgbs/reference/interest_rate/jgbcme.csv"
+    r = requests.get(url, timeout=15, headers={"User-Agent": "Mozilla/5.0"})
+    r.raise_for_status()
+    rows = []
+    hdr_idx = None
+    col_10y = None
+    for i, raw_line in enumerate(r.text.splitlines()):
+        parts = [p.strip().strip('"') for p in raw_line.split(",")]
+        if hdr_idx is None:
+            if "Date" in parts and "10Y" in parts:
+                hdr_idx = i
+                col_10y = parts.index("10Y")
+            continue
+        if len(parts) > col_10y and parts[0] and parts[col_10y]:
+            try:
+                dt = pd.to_datetime(parts[0]).strftime("%Y-%m-%d")
+                val = round(float(parts[col_10y]), 3)
+                rows.append((dt, val))
+            except Exception:
+                continue
+    if not rows:
+        return None, None
+    latest_dt, latest_val = rows[-1]
+    prev_val = rows[-2][1] if len(rows) > 1 else latest_val
+    jgb_obj = {
+        "val": round(latest_val, 2),
+        "prev": round(prev_val, 2),
+        "asOf": latest_dt,
+        "source": "Japan MOF Official CSV",
+        "quality": "current",
+    }
+    series_tail = rows[-12:]
+    return jgb_obj, {
+        "jgbDates": [d[5:] for d, _ in series_tail],
+        "jgbVals": [round(v, 2) for _, v in series_tail],
+    }
+
+
 def main():
     existing = json.loads(OUT_PATH.read_text(encoding="utf-8")) if OUT_PATH.exists() else {}
     snap = existing.get("snapshot", existing) if isinstance(existing, dict) else {}
@@ -146,16 +223,33 @@ def main():
     yf_map = {
         "VOO": "VOO", "QQQ": "QQQ", "SOXX": "SOXX", "SPY": "SPY", "IWM": "IWM",
         "RSP": "RSP", "AAPL": "AAPL", "HYG": "HYG", "LQD": "LQD", "IEF": "IEF",
-        "XLK": "XLK", "XLP": "XLP",
+        "XLK": "XLK", "XLP": "XLP", "XLB": "XLB", "XLRE": "XLRE", "XLU": "XLU",
+        "GDX": "GDX", "GLD": "GLD",
         "VIX": "^VIX", "VIX3M": "^VIX3M", "VIX9D": "^VIX9D", "VIX1D": "^VIX1D",
         "MOVE": "^MOVE", "DXY": "DX-Y.NYB", "XAU": "GC=F", "BTC": "BTC-USD",
         "USDJPY": "JPY=X", "AUDUSD": "AUDUSD=X", "CADJPY": "CADJPY=X"
     }
     snap.setdefault("tickers", {})
     hist_closes = {}
+    try:
+        dl = yf.download(
+            list(yf_map.values()),
+            period="1y",
+            group_by="ticker",
+            threads=True,
+            progress=False,
+            auto_adjust=False,
+        )
+    except Exception as e:
+        print(f"[WARN] yf.download batch failed: {e}")
+        dl = None
+
     for k, sym in yf_map.items():
         try:
-            hist = yf.Ticker(sym).history(period="1y")
+            if dl is not None and sym in dl.columns.get_level_values(0):
+                hist = dl[sym].dropna(subset=["Close"])
+            else:
+                hist = yf.Ticker(sym).history(period="1y")
             if not hist.empty:
                 hist_closes[k] = hist["Close"]
                 last = float(hist["Close"].iloc[-1])
@@ -170,33 +264,128 @@ def main():
                     "low52": round(float(hist["Low"].min()), 4),
                     "ma50": round(ma50, 4) if ma50 is not None else None,
                     "asOf": str(hist.index[-1].date()),
-                    "source": f"yfinance ({symbol if False else sym})",
+                    "source": f"yfinance ({sym})",
                     "quality": "current",
                 }
         except Exception as e:
             print(f"[WARN] yfinance {sym}: {e}")
 
-    fred_map = [
-        ("DGS2", "dgs2", 1), ("DGS10", "dgs10", 1), ("DGS30", "dgs30", 1),
-        ("DFII10", "dfii10", 1), ("SOFR", "sofr", 1), ("IORB", "iorb", 1),
-        ("BAMLH0A0HYM2", "hyOas", 100), ("BAMLC0A0CM", "igOas", 100), ("GVZCLS", "gvz", 1),
-        ("WTREGEN", "tga", 0.001), ("WALCL", "walcl", 0.001), ("RRPONTSYD", "rrp", 1),
+    # Build live 6-sector rotation array from yfinance
+    sector_defs = [
+        ("XLK", "科技"), ("XLP", "必需消费"), ("XLB", "原材料"),
+        ("XLRE", "房地产"), ("XLU", "公用事业"), ("GDX", "金矿股"),
     ]
+    sectors_live = []
+    for sym, label in sector_defs:
+        tk = snap["tickers"].get(sym)
+        if tk and tk.get("price") is not None:
+            sectors_live.append({
+                "symbol": sym,
+                "name": label,
+                "price": round(float(tk["price"]), 2),
+                "chgPct": round(float(tk.get("chgPct", 0.0)), 2),
+                "asOf": tk.get("asOf"),
+            })
+    if len(sectors_live) == len(sector_defs):
+        snap["sectors"] = sectors_live
+
     snap.setdefault("macro", {})
-    for sid, key, mult in fred_map:
+    if "GLD" in snap["tickers"]:
+        gld_t = snap["tickers"]["GLD"]
+        snap["macro"]["gldPrice"] = {
+            "val": round(float(gld_t["price"]), 2),
+            "prev": round(float(gld_t["prev"]), 2),
+            "asOf": gld_t["asOf"],
+            "source": "yfinance (GLD)",
+            "quality": "current",
+        }
+    if "MOVE" in snap["tickers"]:
+        mv_t = snap["tickers"]["MOVE"]
+        snap["macro"]["move"] = {
+            "val": round(float(mv_t["price"]), 2),
+            "prev": round(float(mv_t["prev"]), 2),
+            "asOf": mv_t["asOf"],
+            "source": "yfinance (^MOVE)",
+            "quality": "current",
+        }
+
+    fred_map = [
+        ("DGS2", "dgs2", 1, 20), ("DGS10", "dgs10", 1, 20), ("DGS30", "dgs30", 1, 20),
+        ("DFII10", "dfii10", 1, 20), ("SOFR", "sofr", 1, 5), ("IORB", "iorb", 1, 5),
+        ("BAMLH0A0HYM2", "hyOas", 100, 15), ("BAMLC0A0CM", "igOas", 100, 10),
+        ("GVZCLS", "gvz", 1, 10), ("WTREGEN", "tga", 0.001, 10),
+        ("WALCL", "walcl", 0.001, 5), ("WRESBAL", "reserves", 0.000001, 5),
+        ("RRPONTSYD", "rrp", 1, 5), ("M2SL", "m2", 0.001, 5),
+    ]
+    fred_hist = {}
+    def _fetch_one_fred(item):
+        sid, key, mult, lim = item
         try:
-            obs = fetch_fred(sid, limit=5)
-            if obs:
-                snap["macro"][key] = {
-                    **snap["macro"].get(key, {}),
-                    "val": round(obs[0]["val"] * mult, 2),
-                    "prev": round(obs[1]["val"] * mult, 2) if len(obs) > 1 else None,
-                    "asOf": obs[0]["date"],
-                    "source": f"FRED {sid}",
-                    "quality": "current",
-                }
-        except Exception as e:
-            print(f"[WARN] FRED {sid}: {e}")
+            return sid, key, mult, fetch_fred(sid, limit=lim), None
+        except Exception as exc:
+            return sid, key, mult, [], exc
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        fred_results = list(pool.map(_fetch_one_fred, fred_map))
+
+    for sid, key, mult, obs, err in fred_results:
+        if err is not None:
+            print(f"[WARN] FRED {sid}: {err}")
+            continue
+        if obs:
+            fred_hist[key] = [(o["date"], round(o["val"] * mult, 2)) for o in reversed(obs)]
+            snap["macro"][key] = {
+                **snap["macro"].get(key, {}),
+                "val": round(obs[0]["val"] * mult, 2),
+                "prev": round(obs[1]["val"] * mult, 2) if len(obs) > 1 else None,
+                "asOf": obs[0]["date"],
+                "source": f"FRED {sid}",
+                "quality": "current",
+            }
+            if key == "reserves":
+                snap["macro"][key]["unit"] = "T"
+            elif key == "m2":
+                snap["macro"][key]["unit"] = "T"
+                snap["macro"][key]["asOf"] = obs[0]["date"][:7]
+            elif key == "gvz" and len(obs) >= 6:
+                snap["macro"][key]["wkAgo"] = round(obs[5]["val"] * mult, 2)
+
+    # Build live historical chart series from FRED
+    snap.setdefault("series", {})
+    if all(k in fred_hist for k in ("dgs2", "dgs10", "dgs30", "dfii10")):
+        maps = {k: dict(fred_hist[k]) for k in ("dgs2", "dgs10", "dgs30", "dfii10")}
+        common = sorted(set(maps["dgs2"]) & set(maps["dgs10"]) & set(maps["dgs30"]) & set(maps["dfii10"]))[-12:]
+        if common:
+            snap["series"]["yieldDates"] = common
+            snap["series"]["dgs2"] = [maps["dgs2"][d] for d in common]
+            snap["series"]["dgs10"] = [maps["dgs10"][d] for d in common]
+            snap["series"]["dgs30"] = [maps["dgs30"][d] for d in common]
+            snap["series"]["dfii10"] = [maps["dfii10"][d] for d in common]
+    if "tga" in fred_hist:
+        tail = fred_hist["tga"][-8:]
+        snap["series"]["tgaDates"] = [d for d, _ in tail]
+        snap["series"]["tgaVals"] = [v for _, v in tail]
+    if "hyOas" in fred_hist:
+        tail = fred_hist["hyOas"][-12:]
+        snap["series"]["hyDates"] = [d for d, _ in tail]
+        snap["series"]["hyVals"] = [int(round(v)) for _, v in tail]
+
+    try:
+        jgb_obj, jgb_ser = fetch_jgb10_mof()
+        if jgb_obj:
+            snap["macro"]["jgb10"] = jgb_obj
+            snap["macro"]["jgb10Dec1"] = jgb_obj["val"]
+        if jgb_ser:
+            snap["series"].update(jgb_ser)
+    except Exception as e:
+        print(f"[WARN] Japan MOF JGB: {e}")
+
+    try:
+        fg = fetch_cnn_fear_greed()
+        if fg:
+            snap["macro"]["cnnFg"] = fg
+    except Exception as e:
+        print(f"[WARN] CNN Fear & Greed: {e}")
 
     try:
         gld = fetch_gld_tonnes()
