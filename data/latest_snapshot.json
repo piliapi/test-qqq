@@ -383,15 +383,15 @@
       "quality": "current"
     },
     "netLiq": {
-      "val": 5.87,
+      "val": 5.77,
       "asOf": "2026-12-10",
-      "source": "FRED (WALCL - WTREGEN - RRPONTSYD)",
+      "source": "FRED PIT (WALCL - WTREGEN - RRPONTSYD)",
       "quality": "current"
     },
     "rrp": {
-      "val": 2.65,
-      "prev": 0.28,
-      "asOf": "2026-12-10",
+      "val": 0.48,
+      "prev": 0.69,
+      "asOf": "2026-12-08",
       "source": "FRED RRPONTSYD",
       "quality": "current"
     },
@@ -473,7 +473,7 @@
       "hyg_lt_ma50": true,
       "hyg_ief_lt_ma50": true,
       "v4_a1b_credit": true,
-      "stress_count": 2
+      "stress_count": 3
     },
     "terbos_b4": {
       "hyg_ief_lt_ma50": true,
@@ -481,12 +481,19 @@
       "b4_halve_tb_long": true
     },
     "vol_gamma_diag": {
-      "vix": 25.67,
-      "vix_expected_daily_move_pct": 1.6044,
+      "vix": 26.23,
       "vix3m": 25.83,
-      "term_inverted": false,
-      "vix9d_vix_ratio": 1.104,
+      "vix_expected_daily_move_pct": 1.639375,
+      "term_inverted": true,
+      "vix9d_vix_ratio": 1.080442,
       "short_gamma_spike": true
+    },
+    "calendar": {
+      "is_fomc_win": false,
+      "is_cpi_day": false,
+      "is_nfp_day": false,
+      "is_macro_event_day": false,
+      "is_tom_window": false
     }
   },
   "revision": "2026.12.11-auto",
@@ -504,18 +511,18 @@
       ]
     },
     "vol_gamma": {
-      "vix": 20.73,
-      "vix3m": 22.08,
-      "vix9d": 21.69,
-      "vix1d": 22.54,
+      "vix": 26.23,
+      "vix3m": 25.83,
+      "vix9d": 28.34,
+      "vix1d": 27.1,
       "move": 93.5121,
-      "vix_expected_daily_move_pct": 1.295625,
+      "vix_expected_daily_move_pct": 1.639375,
       "vix_median252": 17.385,
       "vix_le_median252": false,
-      "term_inverted": false,
+      "term_inverted": true,
       "short_gamma_spike": true,
-      "vix9d_vix_ratio": 1.04631,
-      "vix_pct252": 0.803571,
+      "vix9d_vix_ratio": 1.080442,
+      "vix_pct252": 0.944444,
       "move_pct252": 0.781746,
       "dual_vol_alert": false,
       "dual_vol_pct252": 0.781746
@@ -547,7 +554,7 @@
       "r2000_above_50": 0.263557,
       "sp500_above_200": 0.531187,
       "r2000_above_200": 0.314917,
-      "v4_stress_count": 2,
+      "v4_stress_count": 3,
       "spy_gt_ma20": false,
       "spy_gt_ma50": false
     },
@@ -579,7 +586,7 @@
       "expires_at": "2026-12-31"
     }
   },
-  "macroStateSyncedAtIso": "2026-12-11T06:49:53.942902Z",
+  "macroStateSyncedAtIso": "2026-12-11T15:27:46.334892Z",
   "series": {
     "yieldDates": [
       "2026-11-23",
