@@ -312,68 +312,68 @@
   },
   "macro": {
     "dgs2": {
-      "val": 4.78,
-      "prev": 4.83,
-      "asOf": "2026-12-09",
+      "val": 4.74,
+      "prev": 4.78,
+      "asOf": "2026-12-11",
       "source": "FRED DGS2",
       "quality": "current"
     },
     "dgs10": {
-      "val": 4.92,
-      "prev": 5.01,
-      "asOf": "2026-12-09",
+      "val": 4.88,
+      "prev": 4.93,
+      "asOf": "2026-12-11",
       "source": "FRED DGS10",
       "quality": "current"
     },
     "dgs30": {
-      "val": 5.31,
-      "prev": 5.38,
-      "asOf": "2026-12-09",
+      "val": 5.26,
+      "prev": 5.3,
+      "asOf": "2026-12-11",
       "source": "FRED DGS30",
       "quality": "current"
     },
     "dfii10": {
-      "val": 2.81,
-      "prev": 2.88,
-      "asOf": "2026-12-09",
+      "val": 2.79,
+      "prev": 2.8,
+      "asOf": "2026-12-11",
       "source": "FRED DFII10",
       "quality": "current"
     },
     "sofr": {
-      "val": 4.15,
-      "prev": 3.91,
-      "asOf": "2026-12-10",
+      "val": 4.13,
+      "prev": 4.15,
+      "asOf": "2026-12-11",
       "source": "FRED SOFR",
       "quality": "current"
     },
     "iorb": {
       "val": 4.15,
       "prev": 4.15,
-      "asOf": "2026-12-11",
+      "asOf": "2026-12-15",
       "source": "FRED IORB",
       "quality": "current"
     },
     "hyOas": {
-      "val": 376.0,
-      "prev": 365.0,
-      "asOf": "2026-12-10",
+      "val": 380.0,
+      "prev": 376.0,
+      "asOf": "2026-12-11",
       "source": "FRED BAMLH0A0HYM2",
       "quality": "current"
     },
     "igOas": {
-      "val": 97.0,
-      "prev": 95.0,
-      "asOf": "2026-12-10",
+      "val": 99.0,
+      "prev": 97.0,
+      "asOf": "2026-12-11",
       "source": "FRED BAMLC0A0CM",
       "quality": "current"
     },
     "gvz": {
-      "val": 30.9,
-      "prev": 29.93,
-      "asOf": "2026-12-10",
+      "val": 29.47,
+      "prev": 30.9,
+      "asOf": "2026-12-11",
       "source": "FRED GVZCLS",
       "quality": "current",
-      "wkAgo": 29.18
+      "wkAgo": 30.26
     },
     "tga": {
       "val": 867.52,
@@ -383,31 +383,31 @@
       "quality": "current"
     },
     "netLiq": {
-      "val": 5.77,
-      "asOf": "2026-12-10",
+      "val": 5.87,
+      "asOf": "2026-12-14",
       "source": "FRED PIT (WALCL - WTREGEN - RRPONTSYD)",
       "quality": "current"
     },
     "rrp": {
-      "val": 0.48,
-      "prev": 0.69,
-      "asOf": "2026-12-08",
+      "val": 0.33,
+      "prev": 0.38,
+      "asOf": "2026-12-14",
       "source": "FRED RRPONTSYD",
       "quality": "current"
     },
     "gldTonnes": {
-      "val": 1034.43,
-      "prev": 1034.43,
-      "asOf": "2026-12-10",
+      "val": 1028.74,
+      "prev": 1033.86,
+      "asOf": "2026-12-14",
       "source": "SPDR Gold Shares Official XLSX",
       "quality": "current"
     },
     "cotGold": {
-      "netLong": 92294,
-      "wowChg": -9117,
-      "oi": 349733,
-      "oiWowChg": -23830,
-      "asOf": "2026-12-01",
+      "netLong": 98851,
+      "wowChg": 6557,
+      "oi": 352525,
+      "oiWowChg": 2792,
+      "asOf": "2026-12-08",
       "source": "CFTC Disaggregated COT (COMEX Gold)",
       "quality": "current"
     },
@@ -442,18 +442,18 @@
       "unit": "T"
     },
     "jgb10": {
-      "val": 2.68,
-      "prev": 2.69,
-      "asOf": "2026-12-10",
+      "val": 2.59,
+      "prev": 2.59,
+      "asOf": "2026-12-14",
       "source": "Japan MOF Official CSV",
       "quality": "current"
     },
-    "jgb10Dec1": 2.68,
+    "jgb10Dec1": 2.59,
     "cnnFg": {
-      "val": 24.71,
-      "prev": 24.11,
+      "val": 23.94,
+      "prev": 24.46,
       "label": "Extreme Fear",
-      "asOf": "2026-12-11",
+      "asOf": "2026-12-14",
       "source": "CNN Fear & Greed JSON",
       "quality": "current"
     },
@@ -461,19 +461,19 @@
       "val": 338.64,
       "prev": 338.21,
       "asOf": "2026-12-11",
-      "source": "Alpaca (GLD)",
+      "source": "yfinance (GLD)",
       "quality": "current"
     }
   },
   "gating": {
     "schema_version": "1.0.0",
-    "signal_close_date": "2026-12-10",
-    "effective_intraday_date": "2026-12-11",
+    "signal_close_date": "2026-12-14",
+    "effective_intraday_date": "2026-12-15",
     "l_a1b_credit": {
       "hyg_lt_ma50": true,
       "hyg_ief_lt_ma50": true,
       "v4_a1b_credit": true,
-      "stress_count": 3
+      "stress_count": 2
     },
     "terbos_b4": {
       "hyg_ief_lt_ma50": true,
@@ -481,11 +481,11 @@
       "b4_halve_tb_long": true
     },
     "vol_gamma_diag": {
-      "vix": 26.23,
-      "vix3m": 25.83,
-      "vix_expected_daily_move_pct": 1.639375,
-      "term_inverted": true,
-      "vix9d_vix_ratio": 1.080442,
+      "vix": 24.610001,
+      "vix3m": 25.06,
+      "vix_expected_daily_move_pct": 1.538125,
+      "term_inverted": false,
+      "vix9d_vix_ratio": 1.026818,
       "short_gamma_spike": true
     },
     "calendar": {
@@ -496,14 +496,14 @@
       "is_tom_window": false
     }
   },
-  "revision": "2026.12.11-auto",
-  "generatedAtIso": "2026-12-11T14:52:42.034868Z",
+  "revision": "2026.12.15-auto",
+  "generatedAtIso": "2026-12-15T04:04:05.476826Z",
   "macro_state": {
     "schema_version": "1.0.0",
-    "signal_close_date": "2026-12-10",
-    "effective_intraday_date": "2026-12-11",
+    "signal_close_date": "2026-12-14",
+    "effective_intraday_date": "2026-12-15",
     "data_lineage": {
-      "L1_zero_lag_close": "2026-12-10",
+      "L1_zero_lag_close": "2026-12-14",
       "L2_fred_lag_sessions": 2,
       "L2_gld_holdings_lag_sessions": 1,
       "L3_advisory_only": [
@@ -511,21 +511,21 @@
       ]
     },
     "vol_gamma": {
-      "vix": 26.23,
-      "vix3m": 25.83,
-      "vix9d": 28.34,
-      "vix1d": 27.1,
+      "vix": 24.610001,
+      "vix3m": 25.06,
+      "vix9d": 25.27,
+      "vix1d": 23.03,
       "move": 93.5121,
-      "vix_expected_daily_move_pct": 1.639375,
-      "vix_median252": 17.385,
+      "vix_expected_daily_move_pct": 1.538125,
+      "vix_median252": 17.44,
       "vix_le_median252": false,
-      "term_inverted": true,
+      "term_inverted": false,
       "short_gamma_spike": true,
-      "vix9d_vix_ratio": 1.080442,
-      "vix_pct252": 0.944444,
-      "move_pct252": 0.781746,
+      "vix9d_vix_ratio": 1.026818,
+      "vix_pct252": 0.904762,
+      "move_pct252": 0.777778,
       "dual_vol_alert": false,
-      "dual_vol_pct252": 0.781746
+      "dual_vol_pct252": 0.777778
     },
     "credit_rate": {
       "hyg_lt_ma50": true,
@@ -536,31 +536,31 @@
       "b4_credit_filter_v2": true,
       "v4_a1b_credit": true,
       "ief_lt_ma50": false,
-      "hy_oas": 3.63,
-      "hy_oas_chg20": 0.29,
-      "hy_oas_z63": 1.061337,
-      "dfii10": 2.89,
-      "dfii10_chg20": 0.23,
-      "dfii10_z63": 0.911334,
-      "dgs2": 4.79,
+      "hy_oas": 3.76,
+      "hy_oas_chg20": 0.46,
+      "hy_oas_z63": 1.74635,
+      "dfii10": 2.8,
+      "dfii10_chg20": 0.02,
+      "dfii10_z63": -0.366623,
+      "dgs2": 4.78,
       "dgs2_gt_ma50": true,
-      "dgs10": 5.01,
+      "dgs10": 4.93,
       "mt_rate_tighten_legacy": true,
       "mt_rate_tighten_v2": true,
       "mt_rate_tighten_delta": 0
     },
     "breadth_cycle": {
-      "sp500_above_50": 0.414,
-      "r2000_above_50": 0.263557,
-      "sp500_above_200": 0.531187,
-      "r2000_above_200": 0.314917,
-      "v4_stress_count": 3,
+      "sp500_above_50": 0.37,
+      "r2000_above_50": 0.260586,
+      "sp500_above_200": 0.490946,
+      "r2000_above_200": 0.298343,
+      "v4_stress_count": 2,
       "spy_gt_ma20": false,
       "spy_gt_ma50": false
     },
     "liquidity_fx": {
-      "usdjpy_hv20_pct252": 0.150794,
-      "gvz_pct252": 0.746032,
+      "usdjpy_hv20_pct252": 0.152778,
+      "gvz_pct252": 0.742063,
       "cadjpy_stress": false,
       "sofr_iorb_stress_non_qend": false,
       "cross_asset_deleveraging": false
@@ -573,7 +573,7 @@
       "is_tom_window": false
     },
     "advisory_l3": {
-      "fed_net_liq_b": 5774.592
+      "fed_net_liq_b": 5872.943
     },
     "override": {
       "level": "NORMAL",
@@ -586,11 +586,9 @@
       "expires_at": "2026-12-31"
     }
   },
-  "macroStateSyncedAtIso": "2026-12-11T15:27:46.334892Z",
+  "macroStateSyncedAtIso": "2026-12-15T07:10:31.952428Z",
   "series": {
     "yieldDates": [
-      "2026-11-23",
-      "2026-11-24",
       "2026-11-25",
       "2026-11-27",
       "2026-11-30",
@@ -600,11 +598,11 @@
       "2026-12-04",
       "2026-12-07",
       "2026-12-08",
-      "2026-12-09"
+      "2026-12-09",
+      "2026-12-10",
+      "2026-12-11"
     ],
     "dgs2": [
-      4.63,
-      4.63,
       4.61,
       4.69,
       4.74,
@@ -614,11 +612,11 @@
       4.79,
       4.79,
       4.83,
-      4.78
+      4.78,
+      4.78,
+      4.74
     ],
     "dgs10": [
-      4.92,
-      4.91,
       4.85,
       4.94,
       4.93,
@@ -628,11 +626,11 @@
       5.01,
       5.01,
       5.01,
-      4.92
+      4.92,
+      4.93,
+      4.88
     ],
     "dgs30": [
-      5.29,
-      5.3,
       5.24,
       5.33,
       5.31,
@@ -642,11 +640,11 @@
       5.37,
       5.37,
       5.38,
-      5.31
+      5.31,
+      5.3,
+      5.26
     ],
     "dfii10": [
-      2.79,
-      2.79,
       2.73,
       2.79,
       2.78,
@@ -656,7 +654,9 @@
       2.9,
       2.89,
       2.88,
-      2.81
+      2.81,
+      2.8,
+      2.79
     ],
     "tgaDates": [
       "2026-10-21",
@@ -679,7 +679,6 @@
       867.52
     ],
     "hyDates": [
-      "2026-11-25",
       "2026-11-26",
       "2026-11-27",
       "2026-11-30",
@@ -690,10 +689,10 @@
       "2026-12-07",
       "2026-12-08",
       "2026-12-09",
-      "2026-12-10"
+      "2026-12-10",
+      "2026-12-11"
     ],
     "hyVals": [
-      377,
       377,
       368,
       360,
@@ -704,7 +703,8 @@
       363,
       360,
       365,
-      376
+      376,
+      380
     ],
     "jgbDates": [
       "12-01",
@@ -714,7 +714,9 @@
       "12-07",
       "12-08",
       "12-09",
-      "12-10"
+      "12-10",
+      "12-11",
+      "12-14"
     ],
     "jgbVals": [
       2.72,
@@ -724,7 +726,9 @@
       2.77,
       2.72,
       2.69,
-      2.68
+      2.68,
+      2.59,
+      2.59
     ]
   },
   "sectors": [
