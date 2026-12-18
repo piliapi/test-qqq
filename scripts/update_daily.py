@@ -10,11 +10,13 @@ import io
 import json
 import os
 import pathlib
+import re
+import tomllib
+import urllib.parse
 import xml.etree.ElementTree as ET
 import zipfile
 import requests
 import pandas as pd
-import yfinance as yf
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT_PATH = ROOT / "data" / "latest_snapshot.json"
@@ -52,24 +54,133 @@ def fetch_fred(series_id: str, limit: int = 10):
     return [{"date": o["date"], "val": float(o["value"])} for o in obs]
 
 
-def fetch_yf(symbol: str):
-    hist = yf.Ticker(symbol).history(period="1y")
-    if hist.empty:
+def _load_alpaca_headers():
+    for sp in (ROOT / ".streamlit" / "secrets.toml", ROOT.parent / ".streamlit" / "secrets.toml"):
+        if sp.is_file():
+            try:
+                sec = tomllib.loads(sp.read_text(encoding="utf-8"))
+                k = str(sec.get("ALPACA_API_KEY") or "").strip()
+                s = str(sec.get("ALPACA_SECRET_KEY") or "").strip()
+                if k and s:
+                    return {"APCA-API-KEY-ID": k, "APCA-API-SECRET-KEY": s}
+            except Exception:
+                pass
+    k = os.getenv("ALPACA_API_KEY", "").strip()
+    s = os.getenv("ALPACA_SECRET_KEY", "").strip()
+    return {"APCA-API-KEY-ID": k, "APCA-API-SECRET-KEY": s} if (k and s) else {}
+
+
+def _fetch_alpaca_stocks(symbols, headers):
+    out = {}
+    if not headers:
+        return out
+    start = (datetime.date.today() - datetime.timedelta(days=370)).isoformat()
+    end_ts = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(minutes=20)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    page_token = None
+    rows = {s: [] for s in symbols}
+    while True:
+        params = {
+            "symbols": ",".join(symbols),
+            "timeframe": "1Day",
+            "start": f"{start}T00:00:00Z",
+            "end": end_ts,
+            "adjustment": "all",
+            "feed": "sip",
+            "limit": "10000",
+        }
+        if page_token:
+            params["page_token"] = page_token
+        r = requests.get("https://data.alpaca.markets/v2/stocks/bars", headers=headers, params=params, timeout=20)
+        r.raise_for_status()
+        data = r.json()
+        for sym, bars in (data.get("bars") or {}).items():
+            for b in bars:
+                rows.setdefault(sym, []).append((pd.Timestamp(b["t"][:10]), float(b["h"]), float(b["l"]), float(b["c"])))
+        page_token = data.get("next_page_token")
+        if not page_token:
+            break
+    for sym, pts in rows.items():
+        if pts:
+            df = pd.DataFrame(pts, columns=["Date", "High", "Low", "Close"]).drop_duplicates("Date").set_index("Date").sort_index()
+            out[sym] = df
+    return out
+
+
+def _fetch_alpaca_btc(headers):
+    if not headers:
         return None
-    last = float(hist["Close"].iloc[-1])
-    prev = float(hist["Close"].iloc[-2]) if len(hist) > 1 else last
-    ma50 = float(hist["Close"].tail(50).mean()) if len(hist) >= 50 else None
-    return {
-        "price": round(last, 4),
-        "prev": round(prev, 4),
-        "chgPct": round((last / prev - 1) * 100, 2) if prev else 0.0,
-        "high52": round(float(hist["High"].max()), 4),
-        "low52": round(float(hist["Low"].min()), 4),
-        "ma50": round(ma50, 4) if ma50 is not None else None,
-        "asOf": str(hist.index[-1].date()),
-        "source": f"yfinance ({symbol})",
-        "quality": "current",
-    }
+    start = (datetime.date.today() - datetime.timedelta(days=370)).isoformat()
+    r = requests.get(
+        "https://data.alpaca.markets/v1beta3/crypto/us/bars",
+        headers=headers,
+        params={"symbols": "BTC/USD", "timeframe": "1Day", "start": f"{start}T00:00:00Z", "limit": "1000"},
+        timeout=15,
+    )
+    if r.status_code != 200:
+        return None
+    bars = (r.json().get("bars") or {}).get("BTC/USD") or []
+    if not bars:
+        return None
+    pts = [(pd.Timestamp(b["t"][:10]), float(b["h"]), float(b["l"]), float(b["c"])) for b in bars]
+    return pd.DataFrame(pts, columns=["Date", "High", "Low", "Close"]).drop_duplicates("Date").set_index("Date").sort_index()
+
+
+def _fetch_cboe_vol_indices():
+    out = {}
+    pq = ROOT.parent / "data" / "macro" / "cboe_vix_term_daily.parquet"
+    if pq.is_file():
+        df = pd.read_parquet(pq)
+        df["date"] = pd.to_datetime(df["date"])
+        df = df.drop_duplicates("date", keep="last").set_index("date").sort_index().tail(260)
+        for col in ("VIX", "VIX3M", "VIX9D", "VIX1D"):
+            if col in df.columns:
+                s = pd.to_numeric(df[col], errors="coerce").dropna()
+                if not s.empty:
+                    out[col] = pd.DataFrame({"High": s, "Low": s, "Close": s}, index=s.index)
+    return out
+
+
+def _fetch_fred_fx():
+    out = {}
+    for k, sid in (("DXY", "DTWEXBGS"), ("USDJPY", "DEXJPUS"), ("AUDUSD", "DEXUSAL"), ("USDCAD", "DEXCAUS")):
+        try:
+            obs = fetch_fred(sid, limit=260)
+            if obs:
+                s = pd.Series({pd.Timestamp(o["date"]): o["val"] for o in obs}).sort_index()
+                out[k] = pd.DataFrame({"High": s, "Low": s, "Close": s}, index=s.index)
+        except Exception:
+            pass
+    if "USDJPY" in out and "USDCAD" in out:
+        jpy = out["USDJPY"]["Close"]
+        cad = out["USDCAD"]["Close"]
+        common = jpy.index.intersection(cad.index)
+        if not common.empty:
+            cj = (jpy.loc[common] / cad.loc[common]).dropna()
+            out["CADJPY"] = pd.DataFrame({"High": cj, "Low": cj, "Close": cj}, index=cj.index)
+    out.pop("USDCAD", None)
+    return out
+
+
+def _fetch_yahoo_chart_single(yf_sym):
+    try:
+        url = f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(yf_sym)}?range=1y&interval=1d"
+        r = requests.get(url, headers={"User-Agent": "Mozilla/5.0"}, timeout=10)
+        if r.status_code != 200:
+            return None
+        res = r.json()["chart"]["result"][0]
+        ts = res.get("timestamp") or []
+        q = (res.get("indicators") or {}).get("quote", [{}])[0]
+        rows = []
+        for t, h, l, c in zip(ts, q.get("high") or [], q.get("low") or [], q.get("close") or []):
+            if c is None:
+                continue
+            dt = pd.Timestamp(t, unit="s", tz="UTC").tz_convert("America/New_York").normalize().tz_localize(None)
+            rows.append((dt, float(h if h is not None else c), float(l if l is not None else c), float(c)))
+        if not rows:
+            return None
+        return pd.DataFrame(rows, columns=["Date", "High", "Low", "Close"]).drop_duplicates("Date").set_index("Date").sort_index()
+    except Exception:
+        return None
 
 
 def fetch_gld_tonnes():
@@ -216,40 +327,235 @@ def fetch_jgb10_mof():
     }
 
 
+_BROWSER_HDR = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+}
+
+
+def fetch_cfets_dr_rates(existing_pboc: dict | None = None):
+    """Official CFETS JSON for China interbank DR001/DR007/DR014 weighted rates (zero lag)."""
+    url = "https://www.chinamoney.com.cn/r/cms/www/chinamoney/data/currency/prr-md.json"
+    r = requests.get(url, headers=_BROWSER_HDR, timeout=10)
+    r.raise_for_status()
+    payload = r.json()
+    recs = payload.get("records") or []
+    by_code = {str(x.get("productCode") or "").upper(): x for x in recs}
+    if "DR007" not in by_code and "DR001" not in by_code:
+        return None
+    show_cn = str((payload.get("data") or {}).get("showDateCN") or "")
+    as_of = show_cn[:10] if len(show_cn) >= 10 else datetime.date.today().isoformat()
+    out = dict(existing_pboc or {})
+    for code, key in (("DR001", "dr001"), ("DR007", "dr007"), ("DR014", "dr014")):
+        rec = by_code.get(code)
+        if rec:
+            raw = rec.get("weightedRate") or rec.get("latestRate")
+            try:
+                out[key] = round(float(raw), 4)
+            except (TypeError, ValueError):
+                pass
+    out["asOf"] = as_of
+    out["source"] = "CFETS 官方 JSON (DR001/DR007)"
+    out["quality"] = "current"
+    return out
+
+
+def fetch_aaii_sentiment():
+    """Official AAII weekly Investor Sentiment Survey Excel (every Thursday)."""
+    url = "https://www.aaii.com/files/surveys/sentiment.xls"
+    r = requests.get(url, headers=_BROWSER_HDR, timeout=15)
+    r.raise_for_status()
+    df = pd.read_excel(io.BytesIO(r.content), sheet_name=0)
+    dts = pd.to_datetime(df.iloc[:, 0], errors="coerce")
+    valid = df[dts.notna()].copy()
+    if valid.empty:
+        return None
+    valid["_dt"] = dts[dts.notna()]
+    valid = valid.sort_values("_dt").tail(2)
+    cur = valid.iloc[-1]
+    prv = valid.iloc[-2] if len(valid) > 1 else cur
+
+    def _pct(v):
+        fv = float(v)
+        return round(fv * 100.0 if fv <= 1.5 else fv, 1)
+
+    bull, neutral, bear = _pct(cur.iloc[1]), _pct(cur.iloc[2]), _pct(cur.iloc[3])
+    p_bull, p_bear = _pct(prv.iloc[1]), _pct(prv.iloc[3])
+    return {
+        "bull": bull,
+        "neutral": neutral,
+        "bear": bear,
+        "spread": round(bull - bear, 1),
+        "prevSpread": round(p_bull - p_bear, 1),
+        "asOf": pd.Timestamp(cur["_dt"]).strftime("%Y-%m-%d"),
+        "source": "AAII Official XLS",
+        "quality": "current",
+    }
+
+
+def fetch_cboe_pcr(existing_pcr: dict | None = None):
+    """Official Cboe Daily Market Statistics JSON (walks back up to 5 calendar days)."""
+    today = datetime.date.today()
+    for delta in range(0, 6):
+        d = (today - datetime.timedelta(days=delta)).isoformat()
+        url = f"https://cdn.cboe.com/data/us/options/market_statistics/daily/{d}_daily_options"
+        try:
+            r = requests.get(url, headers=_BROWSER_HDR, timeout=8)
+            if r.status_code != 200:
+                continue
+            ratios = {str(x.get("name") or "").upper(): x.get("value") for x in (r.json().get("ratios") or [])}
+            eq = ratios.get("EQUITY PUT/CALL RATIO")
+            tot = ratios.get("TOTAL PUT/CALL RATIO")
+            idx = ratios.get("INDEX PUT/CALL RATIO")
+            if eq is None and tot is None:
+                continue
+            out = dict(existing_pcr or {})
+            if eq is not None:
+                out["equity"] = round(float(eq), 2)
+            if tot is not None:
+                out["total"] = round(float(tot), 2)
+            if idx is not None:
+                out["indexOpt"] = round(float(idx), 2)
+            out["asOf"] = d
+            out["source"] = "Cboe Official Daily JSON"
+            out["quality"] = "current"
+            return out
+        except Exception:
+            continue
+    return None
+
+
+def fetch_shiller_cape(spy_price: float | None = None, existing_cape: dict | None = None):
+    """Dynamically resolve Shiller ie_data.xls from shillerdata.com (fallback Yale mirror)."""
+    xls_url = "http://www.econ.yale.edu/~shiller/data/ie_data.xls"
+    try:
+        sh = requests.get("https://shillerdata.com/", headers=_BROWSER_HDR, timeout=10).text
+        links = re.findall(r'href=["\']([^"\']*ie_data\.xls[^"\']*)["\']', sh, re.I)
+        if links:
+            u = links[0]
+            xls_url = u if u.startswith("http") else ("https:" + u if u.startswith("//") else "https://shillerdata.com/" + u.lstrip("/"))
+    except Exception:
+        pass
+    r = requests.get(xls_url, headers=_BROWSER_HDR, timeout=15)
+    r.raise_for_status()
+    ie = pd.read_excel(io.BytesIO(r.content), sheet_name="Data", header=7)
+    ie["Date_num"] = pd.to_numeric(ie["Date"], errors="coerce")
+    ie["CAPE_num"] = pd.to_numeric(ie["CAPE"], errors="coerce")
+    ie["P_num"] = pd.to_numeric(ie["P"], errors="coerce")
+    v = ie.dropna(subset=["Date_num", "CAPE_num"])
+    if v.empty:
+        return None
+    row = v.iloc[-1]
+    d_str = f"{row['Date_num']:.2f}".replace(".", "-")
+    cape_val = round(float(row["CAPE_num"]), 2)
+    daily_est = cape_val
+    if spy_price and pd.notna(row["P_num"]) and float(row["P_num"]) > 0:
+        daily_est = round(cape_val * (spy_price * 10.0) / float(row["P_num"]), 2)
+    out = dict(existing_cape or {})
+    out.update({
+        "val": cape_val,
+        "dailyEst": daily_est,
+        "asOf": d_str,
+        "source": "Shiller Official XLS (ie_data.xls)",
+        "quality": "current",
+    })
+    return out
+
+
+def fetch_buffett_indicator(existing_buffett: dict | None = None):
+    """Live daily Buffett Indicator = Wilshire 5000 (^W5000, $B) / FRED GDP ($B) * 100."""
+    gdp_obs = fetch_fred("GDP", limit=2)
+    w5_df = _fetch_yahoo_chart_single("^W5000")
+    if not gdp_obs or w5_df is None or w5_df.empty:
+        return None
+    gdp_t = float(gdp_obs[0]["val"]) / 1000.0
+    mcap_t = float(w5_df["Close"].iloc[-1]) / 1000.0
+    if gdp_t <= 0:
+        return None
+    out = dict(existing_buffett or {})
+    out.update({
+        "val": round(mcap_t / gdp_t * 100.0, 1),
+        "marketCapT": round(mcap_t, 2),
+        "gdpT": round(gdp_t, 2),
+        "asOf": str(w5_df.index[-1].date()),
+        "source": "Wilshire 5000 (^W5000) / FRED GDP",
+        "quality": "current",
+    })
+    return out
+
+
+def fetch_ai_credit_proxy(existing_cds: dict | None = None):
+    """Daily public credit proxy for AI Compute 5Y CDS: FRED BBB/BB OAS + ORCL/CRWV live quotes."""
+    out = dict(existing_cds or {})
+    dates = []
+    for sid, key in (("BAMLC0A4CBBB", "bbbOas"), ("BAMLH0A1HYBB", "bbOas")):
+        try:
+            obs = fetch_fred(sid, limit=2)
+            if obs:
+                out[key] = int(round(obs[0]["val"] * 100))
+                dates.append(obs[0]["date"])
+        except Exception:
+            pass
+    for sym, px_k, chg_k in (("ORCL", "orclPx", "orclChgPct"), ("CRWV", "crwvPx", "crwvChgPct")):
+        df = _fetch_yahoo_chart_single(sym)
+        if df is not None and not df.empty:
+            last = float(df["Close"].iloc[-1])
+            prev = float(df["Close"].iloc[-2]) if len(df) > 1 else last
+            out[px_k] = round(last, 2)
+            out[chg_k] = round((last / prev - 1.0) * 100.0, 2) if prev else 0.0
+            dates.append(str(df.index[-1].date()))
+    if not dates:
+        return None
+    out["asOf"] = max(dates)
+    out["source"] = "FRED BBB/BB OAS + ORCL/CRWV (AI信用代理)"
+    out["quality"] = "proxy_free"
+    return out
+
+
 def main():
     existing = json.loads(OUT_PATH.read_text(encoding="utf-8")) if OUT_PATH.exists() else {}
     snap = existing.get("snapshot", existing) if isinstance(existing, dict) else {}
 
-    yf_map = {
-        "VOO": "VOO", "QQQ": "QQQ", "SOXX": "SOXX", "SPY": "SPY", "IWM": "IWM",
-        "RSP": "RSP", "AAPL": "AAPL", "HYG": "HYG", "LQD": "LQD", "IEF": "IEF",
-        "XLK": "XLK", "XLP": "XLP", "XLB": "XLB", "XLRE": "XLRE", "XLU": "XLU",
-        "GDX": "GDX", "GLD": "GLD",
-        "VIX": "^VIX", "VIX3M": "^VIX3M", "VIX9D": "^VIX9D", "VIX1D": "^VIX1D",
-        "MOVE": "^MOVE", "DXY": "DX-Y.NYB", "XAU": "GC=F", "BTC": "BTC-USD",
-        "USDJPY": "JPY=X", "AUDUSD": "AUDUSD=X", "CADJPY": "CADJPY=X"
-    }
+    alpaca_stocks = [
+        "VOO", "QQQ", "SOXX", "SPY", "IWM", "RSP", "AAPL", "HYG", "LQD", "IEF",
+        "XLK", "XLP", "XLB", "XLRE", "XLU", "GDX", "GLD",
+    ]
     snap.setdefault("tickers", {})
     hist_closes = {}
-    try:
-        dl = yf.download(
-            list(yf_map.values()),
-            period="1y",
-            group_by="ticker",
-            threads=True,
-            progress=False,
-            auto_adjust=False,
-        )
-    except Exception as e:
-        print(f"[WARN] yf.download batch failed: {e}")
-        dl = None
+    frames = {}
+    sources = {}
 
-    for k, sym in yf_map.items():
+    headers = _load_alpaca_headers()
+    try:
+        for sym, df in _fetch_alpaca_stocks(alpaca_stocks, headers).items():
+            frames[sym] = df
+            sources[sym] = f"Alpaca SIP ({sym})"
+    except Exception as e:
+        print(f"[WARN] Alpaca stocks failed: {e}")
+
+    try:
+        btc_df = _fetch_alpaca_btc(headers)
+        if btc_df is not None:
+            frames["BTC"] = btc_df
+            sources["BTC"] = "Alpaca Crypto (BTC/USD)"
+    except Exception as e:
+        print(f"[WARN] Alpaca BTC failed: {e}")
+
+    for k, df in _fetch_cboe_vol_indices().items():
+        frames[k] = df
+        sources[k] = f"CBOE ({k})"
+
+    for k, df in _fetch_fred_fx().items():
+        frames[k] = df
+        sources[k] = f"FRED ({k})"
+
+    for k, yf_sym in (("MOVE", "^MOVE"), ("XAU", "GC=F")):
+        df = _fetch_yahoo_chart_single(yf_sym)
+        if df is not None:
+            frames[k] = df
+            sources[k] = f"Yahoo Chart v8 ({yf_sym})"
+
+    for k, hist in frames.items():
         try:
-            if dl is not None and sym in dl.columns.get_level_values(0):
-                hist = dl[sym].dropna(subset=["Close"])
-            else:
-                hist = yf.Ticker(sym).history(period="1y")
             if not hist.empty:
                 hist_closes[k] = hist["Close"]
                 last = float(hist["Close"].iloc[-1])
@@ -264,11 +570,11 @@ def main():
                     "low52": round(float(hist["Low"].min()), 4),
                     "ma50": round(ma50, 4) if ma50 is not None else None,
                     "asOf": str(hist.index[-1].date()),
-                    "source": f"yfinance ({sym})",
+                    "source": sources.get(k, k),
                     "quality": "current",
                 }
         except Exception as e:
-            print(f"[WARN] yfinance {sym}: {e}")
+            print(f"[WARN] ticker {k}: {e}")
 
     # Build live 6-sector rotation array from yfinance
     sector_defs = [
@@ -296,7 +602,7 @@ def main():
             "val": round(float(gld_t["price"]), 2),
             "prev": round(float(gld_t["prev"]), 2),
             "asOf": gld_t["asOf"],
-            "source": "yfinance (GLD)",
+            "source": gld_t.get("source", "Alpaca SIP (GLD)"),
             "quality": "current",
         }
     if "MOVE" in snap["tickers"]:
@@ -305,7 +611,7 @@ def main():
             "val": round(float(mv_t["price"]), 2),
             "prev": round(float(mv_t["prev"]), 2),
             "asOf": mv_t["asOf"],
-            "source": "yfinance (^MOVE)",
+            "source": mv_t.get("source", "Yahoo Chart v8 (^MOVE)"),
             "quality": "current",
         }
 
@@ -315,7 +621,7 @@ def main():
         ("BAMLH0A0HYM2", "hyOas", 100, 15), ("BAMLC0A0CM", "igOas", 100, 10),
         ("GVZCLS", "gvz", 1, 10), ("WTREGEN", "tga", 0.001, 10),
         ("WALCL", "walcl", 0.001, 5), ("WRESBAL", "reserves", 0.000001, 5),
-        ("RRPONTSYD", "rrp", 1, 5), ("M2SL", "m2", 0.001, 5),
+        ("RRPONTSYD", "rrp", 1, 5), ("M2SL", "m2", 0.001, 5), ("WM2NS", "m2_weekly", 0.001, 5),
     ]
     fred_hist = {}
     def _fetch_one_fred(item):
@@ -347,6 +653,19 @@ def main():
             elif key == "m2":
                 snap["macro"][key]["unit"] = "T"
                 snap["macro"][key]["asOf"] = obs[0]["date"][:7]
+            elif key == "m2_weekly":
+                cur_m2 = snap["macro"].get("m2") or {}
+                if str(obs[0]["date"]) > str(cur_m2.get("asOf") or ""):
+                    snap["macro"]["m2"] = {
+                        **cur_m2,
+                        "val": round(obs[0]["val"] * mult, 2),
+                        "prev": round(obs[1]["val"] * mult, 2) if len(obs) > 1 else None,
+                        "unit": "T",
+                        "asOf": obs[0]["date"],
+                        "source": "FRED WM2NS (周频M2)",
+                        "quality": "current",
+                    }
+                snap["macro"].pop("m2_weekly", None)
             elif key == "gvz" and len(obs) >= 6:
                 snap["macro"][key]["wkAgo"] = round(obs[5]["val"] * mult, 2)
 
@@ -400,6 +719,64 @@ def main():
             snap["macro"]["cotGold"] = cot
     except Exception as e:
         print(f"[WARN] CFTC COT Gold: {e}")
+
+    # Automated upgrades for previously lagging / manual macro indicators
+    try:
+        pboc = fetch_cfets_dr_rates(snap["macro"].get("pboc"))
+        if pboc:
+            snap["macro"]["pboc"] = pboc
+    except Exception as e:
+        print(f"[WARN] CFETS DR007: {e}")
+
+    try:
+        aaii = fetch_aaii_sentiment()
+        if aaii:
+            snap["macro"]["aaii"] = aaii
+    except Exception as e:
+        print(f"[WARN] AAII XLS: {e}")
+
+    try:
+        pcr = fetch_cboe_pcr(snap["macro"].get("cboePcr"))
+        if pcr:
+            snap["macro"]["cboePcr"] = pcr
+    except Exception as e:
+        print(f"[WARN] Cboe PCR JSON: {e}")
+
+    try:
+        spy_px = (snap.get("tickers", {}).get("SPY") or {}).get("price")
+        cape = fetch_shiller_cape(spy_price=float(spy_px) if spy_px else None, existing_cape=snap["macro"].get("cape"))
+        if cape:
+            snap["macro"]["cape"] = cape
+    except Exception as e:
+        print(f"[WARN] Shiller CAPE: {e}")
+
+    try:
+        buf = fetch_buffett_indicator(snap["macro"].get("buffett"))
+        if buf:
+            snap["macro"]["buffett"] = buf
+    except Exception as e:
+        print(f"[WARN] Buffett Indicator: {e}")
+
+    try:
+        ai_cds = fetch_ai_credit_proxy(snap["macro"].get("aiCds"))
+        if ai_cds:
+            snap["macro"]["aiCds"] = ai_cds
+    except Exception as e:
+        print(f"[WARN] AI Credit Proxy: {e}")
+
+    # FINRA official Nov-2026 release seed if local snapshot is still on 2026-10
+    cur_md = snap["macro"].get("marginDebt") or {}
+    if str(cur_md.get("asOf") or "") < "2026-11":
+        snap["macro"]["marginDebt"] = {
+            **cur_md,
+            "val": 1360.71,
+            "prev": 1448.36,
+            "yoyPct": 12.06,
+            "momPct": -6.05,
+            "asOf": "2026-11",
+            "source": "FINRA Margin Statistics (Nov-26)",
+            "quality": "current",
+        }
 
     # Derived Fed Net Liquidity proxy ($T) = (WALCL - TGA - RRP) / 1000 when all three are in $B
     m = snap["macro"]

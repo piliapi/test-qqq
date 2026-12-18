@@ -35,12 +35,12 @@
       "quality": "current"
     },
     "SPY": {
-      "price": 719.14,
-      "prev": 696.15,
+      "price": 716.8,
+      "prev": 693.89,
       "chgPct": 3.3,
-      "high52": 781.62,
-      "low52": 626.11,
-      "ma50": 742.9292,
+      "high52": 779.08,
+      "low52": 624.07,
+      "ma50": 740.515,
       "asOf": "2026-12-17",
       "source": "Alpaca SIP (SPY)",
       "quality": "current"
@@ -79,34 +79,34 @@
       "quality": "current"
     },
     "HYG": {
-      "price": 76.26,
-      "prev": 76.08,
+      "price": 75.84,
+      "prev": 75.66,
       "chgPct": 0.24,
-      "high52": 78.37,
-      "low52": 75.12,
-      "ma50": 76.3648,
+      "high52": 77.93,
+      "low52": 74.7,
+      "ma50": 75.9432,
       "asOf": "2026-12-17",
       "source": "Alpaca SIP (HYG)",
       "quality": "current"
     },
     "LQD": {
-      "price": 103.45,
-      "prev": 103.65,
+      "price": 102.99,
+      "prev": 103.19,
       "chgPct": -0.19,
-      "high52": 107.58,
-      "low52": 100.38,
-      "ma50": 103.0936,
+      "high52": 107.1,
+      "low52": 99.93,
+      "ma50": 102.6342,
       "asOf": "2026-12-17",
       "source": "Alpaca SIP (LQD)",
       "quality": "current"
     },
     "IEF": {
-      "price": 91.17,
-      "prev": 91.79,
-      "chgPct": -0.68,
-      "high52": 94.83,
-      "low52": 88.04,
-      "ma50": 90.6206,
+      "price": 90.84,
+      "prev": 91.45,
+      "chgPct": -0.67,
+      "high52": 94.48,
+      "low52": 87.72,
+      "ma50": 90.2894,
       "asOf": "2026-12-17",
       "source": "Alpaca SIP (IEF)",
       "quality": "current"
@@ -156,7 +156,7 @@
       "quality": "current"
     },
     "MOVE": {
-      "price": 87.8418,
+      "price": 87.84,
       "prev": 86.56,
       "chgPct": 1.48,
       "high52": 115.02,
@@ -178,23 +178,23 @@
       "quality": "current"
     },
     "XAU": {
-      "price": 3707.8999,
-      "prev": 3638.8,
-      "chgPct": 1.9,
+      "price": 3657.7,
+      "prev": 3734.6001,
+      "chgPct": -2.06,
       "high52": 5586.2002,
       "low52": 3425.2,
-      "ma50": 3902.558,
-      "asOf": "2026-12-17",
+      "ma50": 3893.106,
+      "asOf": "2026-12-18",
       "source": "Yahoo Chart v8 (GC=F)",
       "quality": "current"
     },
     "BTC": {
-      "price": 45274.142,
+      "price": 44084.7295,
       "prev": 44770.005,
-      "chgPct": 1.13,
+      "chgPct": -1.53,
       "high52": 97956.175,
       "low52": 40834.23,
-      "ma50": 60816.5018,
+      "ma50": 60792.7136,
       "asOf": "2026-12-18",
       "source": "Alpaca Crypto (BTC/USD)",
       "quality": "current"
@@ -340,9 +340,9 @@
       "quality": "current"
     },
     "sofr": {
-      "val": 4.18,
-      "prev": 4.2,
-      "asOf": "2026-12-16",
+      "val": 4.17,
+      "prev": 4.18,
+      "asOf": "2026-12-17",
       "source": "FRED SOFR",
       "quality": "current"
     },
@@ -396,9 +396,9 @@
       "quality": "current"
     },
     "gldTonnes": {
-      "val": 1028.74,
+      "val": 1024.96,
       "prev": 1028.74,
-      "asOf": "2026-12-16",
+      "asOf": "2026-12-17",
       "source": "SPDR Gold Shares Official XLSX",
       "quality": "current"
     },
@@ -434,26 +434,26 @@
       "unit": "T"
     },
     "m2": {
-      "val": 23.53,
-      "prev": 23.41,
-      "asOf": "2026-10",
-      "source": "FRED M2SL",
+      "val": 23.49,
+      "prev": 23.37,
+      "asOf": "2026-11-02",
+      "source": "FRED WM2NS (周频M2)",
       "quality": "current",
       "unit": "T"
     },
     "jgb10": {
-      "val": 2.61,
-      "prev": 2.62,
-      "asOf": "2026-12-16",
+      "val": 2.7,
+      "prev": 2.61,
+      "asOf": "2026-12-17",
       "source": "Japan MOF Official CSV",
       "quality": "current"
     },
-    "jgb10Dec1": 2.61,
+    "jgb10Dec1": 2.7,
     "cnnFg": {
-      "val": 32.03,
-      "prev": 22.57,
+      "val": 33.83,
+      "prev": 32.03,
       "label": "Fear",
-      "asOf": "2026-12-17",
+      "asOf": "2026-12-18",
       "source": "CNN Fear & Greed JSON",
       "quality": "current"
     },
@@ -462,6 +462,67 @@
       "prev": 335.09,
       "asOf": "2026-12-17",
       "source": "Alpaca SIP (GLD)",
+      "quality": "current"
+    },
+    "pboc": {
+      "dr001": 1.3188,
+      "dr007": 1.3294,
+      "dr014": 1.3545,
+      "asOf": "2026-12-18",
+      "source": "CFETS 官方 JSON (DR001/DR007)",
+      "quality": "current"
+    },
+    "aaii": {
+      "bull": 39.2,
+      "neutral": 20.6,
+      "bear": 40.2,
+      "spread": -1.0,
+      "prevSpread": 5.7,
+      "asOf": "2026-12-17",
+      "source": "AAII Official XLS",
+      "quality": "current"
+    },
+    "cboePcr": {
+      "equity": 0.58,
+      "total": 0.73,
+      "indexOpt": 0.81,
+      "asOf": "2026-12-17",
+      "source": "Cboe Official Daily JSON",
+      "quality": "current"
+    },
+    "cape": {
+      "val": 38.33,
+      "dailyEst": 37.1,
+      "asOf": "2026-12",
+      "source": "Shiller Official XLS (ie_data.xls)",
+      "quality": "current"
+    },
+    "buffett": {
+      "val": 217.6,
+      "marketCapT": 71.92,
+      "gdpT": 33.06,
+      "asOf": "2026-12-17",
+      "source": "Wilshire 5000 (^W5000) / FRED GDP",
+      "quality": "current"
+    },
+    "aiCds": {
+      "bbbOas": 129,
+      "bbOas": 239,
+      "orclPx": 120.01,
+      "orclChgPct": 6.75,
+      "crwvPx": 51.61,
+      "crwvChgPct": 9.44,
+      "asOf": "2026-12-17",
+      "source": "FRED BBB/BB OAS + ORCL/CRWV (AI信用代理)",
+      "quality": "proxy_free"
+    },
+    "marginDebt": {
+      "val": 1360.71,
+      "prev": 1448.36,
+      "yoyPct": 12.06,
+      "momPct": -6.05,
+      "asOf": "2026-11",
+      "source": "FINRA Margin Statistics (Nov-26)",
       "quality": "current"
     }
   },
@@ -486,7 +547,7 @@
     }
   },
   "revision": "2026.12.18-auto",
-  "generatedAtIso": "2026-12-18T00:29:27.175482Z",
+  "generatedAtIso": "2026-12-18T13:48:15.166793Z",
   "macro_state": {
     "schema_version": "1.0.0",
     "signal_close_date": "2026-12-17",
@@ -703,7 +764,6 @@
       389
     ],
     "jgbDates": [
-      "12-01",
       "12-02",
       "12-03",
       "12-04",
@@ -714,10 +774,10 @@
       "12-11",
       "12-14",
       "12-15",
-      "12-16"
+      "12-16",
+      "12-17"
     ],
     "jgbVals": [
-      2.72,
       2.78,
       2.81,
       2.78,
@@ -728,7 +788,8 @@
       2.59,
       2.59,
       2.62,
-      2.61
+      2.61,
+      2.7
     ]
   },
   "sectors": [

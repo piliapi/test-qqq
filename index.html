@@ -2166,9 +2166,9 @@ if __name__ == "__main__":
         { cat: '利率/流动', name: '隔夜利率 (SOFR / IORB)', freq: '日(FRED T+1~2)', mode: 'auto', src: m.sofr?.source || 'FRED', actual: `${m.sofr?.asOf || '—'} / ${m.iorb?.asOf || '—'}`, expected: th.fredDaily, cmpDate: m.sofr?.asOf },
         { cat: '利率/流动', name: 'ON RRP 隔夜逆回购 (RRPONTSYD)', freq: '日(美股收盘)', mode: 'auto', src: m.rrp?.source || 'FRED', actual: m.rrp?.asOf || '—', expected: th.usClose },
         { cat: '利率/流动', name: 'Fed 总资产 / TGA / 准备金 / 净流动性', freq: '周(每周三 H.4.1)', mode: 'auto', src: 'FRED WALCL/WTREGEN/WRESBAL', actual: m.walcl?.asOf || '—', expected: th.weeklyWed },
-        { cat: '利率/流动', name: '美国广义货币 M2 (M2SL)', freq: '月(滞后1~2月)', mode: 'auto', src: m.m2?.source || 'FRED M2SL', actual: m.m2?.asOf || '—', expected: th.monthlyLag2 },
+        { cat: '利率/流动', name: '美国广义货币 M2 (WM2NS/M2SL)', freq: '周/月(FRED自动)', mode: 'auto', src: m.m2?.source || 'FRED WM2NS', actual: m.m2?.asOf || '—', expected: th.monthlyLag1 },
         { cat: '利率/流动', name: '日本 10Y 国债收益率 (JGB 10Y)', freq: '日(日本工作日)', mode: 'auto', src: m.jgb10?.source || 'Japan MOF', actual: m.jgb10?.asOf || '—', expected: th.usClose },
-        { cat: '利率/流动', name: '中国央行 OMO / DR007', freq: '日(人工快录)', mode: 'manual', src: m.pboc?.source || '人工快录', actual: m.pboc?.asOf || '—', expected: th.usClose },
+        { cat: '利率/流动', name: '中国央行 OMO / DR007', freq: '日(CFETS自动)', mode: 'auto', src: m.pboc?.source || 'CFETS JSON', actual: m.pboc?.asOf || '—', expected: th.usClose },
         // 5. 信用与大宗
         { cat: '信用/大宗', name: '高收益债 / 投资级利差 (HY OAS / IG OAS)', freq: '日(FRED T+1~2)', mode: 'auto', src: m.hyOas?.source || 'FRED', actual: m.hyOas?.asOf || '—', expected: th.fredDaily },
         { cat: '信用/大宗', name: 'GLD 实物持仓吨数 & GLD ETF 价格', freq: '日(美股收盘)', mode: 'auto', src: m.gldTonnes?.source || 'SPDR', actual: m.gldTonnes?.asOf || '—', expected: th.usClose },
@@ -2176,11 +2176,11 @@ if __name__ == "__main__":
         { cat: '信用/大宗', name: 'CFTC COMEX 黄金管理基金净多头 (COT)', freq: '周(周五发周二)', mode: 'auto', src: m.cotGold?.source || 'CFTC', actual: m.cotGold?.asOf || '—', expected: th.weeklyCftc },
         // 6. 情绪、估值与杠杆
         { cat: '情绪/估值', name: 'CNN 恐慌与贪婪指数 (Fear & Greed)', freq: '日(盘中/收盘)', mode: 'auto', src: m.cnnFg?.source || 'CNN JSON', actual: m.cnnFg?.asOf || '—', expected: th.intraday },
-        { cat: '情绪/估值', name: 'AAII 散户多空情绪', freq: '周(每周四·人工)', mode: 'manual', src: m.aaii?.source || 'AAII', actual: m.aaii?.asOf || '—', expected: th.weeklyThu },
-        { cat: '情绪/估值', name: 'Cboe 股票 Put/Call 比值', freq: '日(人工快录)', mode: 'manual', src: m.cboePcr?.source || 'Cboe', actual: m.cboePcr?.asOf || '—', expected: th.usClose },
-        { cat: '情绪/估值', name: 'FINRA 融资融券债务 (Margin Debt)', freq: '月(滞后1~2月·人工)', mode: 'manual', src: m.marginDebt?.source || 'FINRA', actual: m.marginDebt?.asOf || '—', expected: th.monthlyLag2 },
-        { cat: '情绪/估值', name: 'Shiller CAPE / FactSet Fwd PE / 巴菲特指标', freq: '月/周(人工)', mode: 'manual', src: 'Shiller / FactSet', actual: `${m.cape?.asOf || '—'} / ${m.fwdPe?.asOf || '—'}`, expected: th.monthlyLag1, cmpDate: m.fwdPe?.asOf },
-        { cat: '情绪/估值', name: 'AI 算力 5Y CDS (CoreWeave / Oracle)', freq: '事件/周(人工)', mode: 'manual', src: m.aiCds?.source || '公开报道', actual: m.aiCds?.asOf || '—', expected: th.weeklyWed },
+        { cat: '情绪/估值', name: 'AAII 散户多空情绪', freq: '周(每周四·自动)', mode: 'auto', src: m.aaii?.source || 'AAII Official XLS', actual: m.aaii?.asOf || '—', expected: th.weeklyThu },
+        { cat: '情绪/估值', name: 'Cboe 股票 Put/Call 比值', freq: '日(Cboe自动)', mode: 'auto', src: m.cboePcr?.source || 'Cboe Official Daily JSON', actual: m.cboePcr?.asOf || '—', expected: th.usClose },
+        { cat: '情绪/估值', name: 'FINRA 融资融券债务 (Margin Debt)', freq: '月(滞后1月)', mode: 'manual', src: m.marginDebt?.source || 'FINRA', actual: m.marginDebt?.asOf || '—', expected: th.monthlyLag1 },
+        { cat: '情绪/估值', name: 'Shiller CAPE / FactSet Fwd PE / 巴菲特指标', freq: '日/月(自动)', mode: 'auto', src: `${m.cape?.source || 'Shiller'} / ${m.buffett?.source || 'W5000'}`, actual: `${m.cape?.asOf || '—'} / ${m.buffett?.asOf || '—'}`, expected: th.monthlyLag1, cmpDate: m.buffett?.asOf || m.cape?.asOf },
+        { cat: '情绪/估值', name: 'AI 算力 5Y CDS / 信用代理 (ORCL/CRWV)', freq: '日(FRED+行情代理)', mode: 'auto', src: m.aiCds?.source || 'FRED BBB/BB OAS', actual: m.aiCds?.asOf || '—', expected: th.fredDaily },
       ];
 
       const evaluated = rows.map(r => {
