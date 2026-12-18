@@ -125,19 +125,191 @@ def _fetch_alpaca_btc(headers):
     return pd.DataFrame(pts, columns=["Date", "High", "Low", "Close"]).drop_duplicates("Date").set_index("Date").sort_index()
 
 
+def _fetch_coinbase_btc():
+    r = requests.get(
+        "https://api.exchange.coinbase.com/products/BTC-USD/candles",
+        params={"granularity": 86400},
+        headers={"User-Agent": "Mozilla/5.0"},
+        timeout=15,
+    )
+    if r.status_code != 200:
+        return None
+    raw = r.json()
+    if not isinstance(raw, list) or not raw:
+        return None
+    pts = [
+        (pd.Timestamp(int(c[0]), unit="s").normalize(), float(c[2]), float(c[1]), float(c[4]))
+        for c in raw if len(c) >= 5
+    ]
+    return pd.DataFrame(pts, columns=["Date", "High", "Low", "Close"]).drop_duplicates("Date").set_index("Date").sort_index()
+
+
 def _fetch_cboe_vol_indices():
     out = {}
-    pq = ROOT.parent / "data" / "macro" / "cboe_vix_term_daily.parquet"
-    if pq.is_file():
-        df = pd.read_parquet(pq)
-        df["date"] = pd.to_datetime(df["date"])
-        df = df.drop_duplicates("date", keep="last").set_index("date").sort_index().tail(260)
-        for col in ("VIX", "VIX3M", "VIX9D", "VIX1D"):
-            if col in df.columns:
-                s = pd.to_numeric(df[col], errors="coerce").dropna()
-                if not s.empty:
-                    out[col] = pd.DataFrame({"High": s, "Low": s, "Close": s}, index=s.index)
+    cdn_urls = {
+        "VIX": "https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv",
+        "VIX3M": "https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX3M_History.csv",
+        "VIX9D": "https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX9D_History.csv",
+        "VIX1D": "https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX1D_History.csv",
+    }
+    for col, url in cdn_urls.items():
+        try:
+            r = requests.get(url, headers={"User-Agent": "Mozilla/5.0"}, timeout=15)
+            if r.status_code != 200:
+                continue
+            df = pd.read_csv(io.StringIO(r.text))
+            dcol = next((c for c in df.columns if "DATE" in str(c).upper()), df.columns[0])
+            ccol = next((c for c in df.columns if "CLOSE" in str(c).upper()), df.columns[-1])
+            hcol = next((c for c in df.columns if "HIGH" in str(c).upper()), ccol)
+            lcol = next((c for c in df.columns if "LOW" in str(c).upper()), ccol)
+            df["_dt"] = pd.to_datetime(df[dcol], errors="coerce")
+            df = df.dropna(subset=["_dt"]).drop_duplicates("_dt", keep="last").set_index("_dt").sort_index().tail(260)
+            c = pd.to_numeric(df[ccol], errors="coerce")
+            h = pd.to_numeric(df[hcol], errors="coerce").fillna(c)
+            l = pd.to_numeric(df[lcol], errors="coerce").fillna(c)
+            sub = pd.DataFrame({"High": h, "Low": l, "Close": c}).dropna(subset=["Close"])
+            if not sub.empty:
+                out[col] = sub
+        except Exception:
+            pass
+    if len(out) < 4:
+        pq = ROOT.parent / "data" / "macro" / "cboe_vix_term_daily.parquet"
+        if pq.is_file():
+            df = pd.read_parquet(pq)
+            df["date"] = pd.to_datetime(df["date"])
+            df = df.drop_duplicates("date", keep="last").set_index("date").sort_index().tail(260)
+            for col in ("VIX", "VIX3M", "VIX9D", "VIX1D"):
+                if col not in out and col in df.columns:
+                    s = pd.to_numeric(df[col], errors="coerce").dropna()
+                    if not s.empty:
+                        out[col] = pd.DataFrame({"High": s, "Low": s, "Close": s}, index=s.index)
     return out
+
+
+def _fetch_ecb_fx_90d():
+    out = {}
+    try:
+        r = requests.get("https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist-90d.xml", headers={"User-Agent": "Mozilla/5.0"}, timeout=15)
+        if r.status_code != 200:
+            return out
+        root = ET.fromstring(r.content)
+        ns = {"e": "http://www.ecb.int/vocabulary/2002-08-01/eurofxref"}
+        rows = {k: [] for k in ("DXY", "USDJPY", "AUDUSD", "CADJPY")}
+        for day in root.findall(".//e:Cube[@time]", ns):
+            dt = pd.Timestamp(day.attrib["time"])
+            rates = {c.attrib["currency"]: float(c.attrib["rate"]) for c in day.findall("e:Cube", ns)}
+            usd = rates.get("USD")
+            if not usd:
+                continue
+            jpy = rates.get("JPY")
+            aud = rates.get("AUD")
+            cad = rates.get("CAD")
+            gbp = rates.get("GBP")
+            sek = rates.get("SEK")
+            chf = rates.get("CHF")
+            if jpy:
+                rows["USDJPY"].append((dt, jpy / usd))
+            if aud:
+                rows["AUDUSD"].append((dt, usd / aud))
+            if jpy and cad:
+                rows["CADJPY"].append((dt, jpy / cad))
+            if all((jpy, cad, gbp, sek, chf)):
+                eurusd = usd
+                usdjpy = jpy / usd
+                gbpusd = usd / gbp
+                usdcad = cad / usd
+                usdsek = sek / usd
+                usdchf = chf / usd
+                dxy = 50.14348112 * (eurusd ** -0.576) * (usdjpy ** 0.136) * (gbpusd ** -0.119) * (usdcad ** 0.091) * (usdsek ** 0.042) * (usdchf ** 0.036)
+                rows["DXY"].append((dt, dxy))
+        for k, pts in rows.items():
+            if pts:
+                s = pd.Series({d: v for d, v in pts}).sort_index()
+                out[k] = pd.DataFrame({"High": s, "Low": s, "Close": s}, index=s.index)
+    except Exception:
+        pass
+    return out
+
+
+def _fetch_cnbc_quotes(symbols):
+    out = {}
+    if not symbols:
+        return out
+    try:
+        url = (
+            "https://quote.cnbc.com/quote-html-webservice/restQuote/symbolType/symbol"
+            f"?symbols={'|'.join(symbols)}&requestMethod=itv&noform=1&partnerId=2&fund=1&exthrs=1&output=json"
+        )
+        r = requests.get(url, headers={"User-Agent": "Mozilla/5.0"}, timeout=12)
+        if r.status_code != 200:
+            return out
+        items = r.json().get("FormattedQuoteResult", {}).get("FormattedQuote", [])
+        if isinstance(items, dict):
+            items = [items]
+        for q in items:
+            sym = q.get("symbol")
+            last_s = str(q.get("last") or "").replace(",", "").strip()
+            if not sym or not last_s:
+                continue
+            try:
+                last_v = float(last_s)
+            except Exception:
+                continue
+            prev_s = str(q.get("previous_day_closing") or "").replace(",", "").strip()
+            try:
+                prev_v = float(prev_s) if prev_s else last_v
+            except Exception:
+                prev_v = last_v
+            lt = str(q.get("last_time") or "")
+            dt_str = lt[:10] if len(lt) >= 10 and lt[4] == "-" else datetime.date.today().isoformat()
+            out[sym] = {"last": last_v, "prev": prev_v, "asOf": dt_str}
+    except Exception:
+        pass
+    return out
+
+
+def _fetch_swissquote_bbo(base: str, quote: str):
+    try:
+        r = requests.get(
+            f"https://forex-data-feed.swissquote.com/public-quotes/bboquotes/instrument/{base}/{quote}",
+            headers={"User-Agent": "Mozilla/5.0"},
+            timeout=10,
+        )
+        if r.status_code != 200:
+            return None
+        d = r.json()[0]
+        p = d["spreadProfilePrices"][0]
+        mid = (float(p["bid"]) + float(p["ask"])) / 2.0
+        ts = d.get("ts")
+        dt_str = pd.Timestamp(int(ts), unit="ms", tz="UTC").strftime("%Y-%m-%d") if ts else datetime.date.today().isoformat()
+        return {"last": mid, "asOf": dt_str}
+    except Exception:
+        return None
+
+
+def _overlay_live_quote(df, live_q):
+    if not live_q or live_q.get("last") is None:
+        return df
+    dt = pd.Timestamp(live_q["asOf"])
+    last_v = float(live_q["last"])
+    prev_v = float(live_q.get("prev") or last_v)
+    if df is not None and not df.empty:
+        df = df.copy()
+        if dt in df.index:
+            df.loc[dt, ["High", "Low", "Close"]] = [
+                max(float(df.loc[dt, "High"]), last_v),
+                min(float(df.loc[dt, "Low"]), last_v),
+                last_v,
+            ]
+        else:
+            df.loc[dt] = {"High": last_v, "Low": last_v, "Close": last_v}
+            df = df.sort_index()
+        return df
+    prev_dt = dt - pd.Timedelta(days=1)
+    return pd.DataFrame(
+        {"High": [prev_v, last_v], "Low": [prev_v, last_v], "Close": [prev_v, last_v]},
+        index=pd.DatetimeIndex([prev_dt, dt]),
+    )
 
 
 def _fetch_fred_fx():
@@ -539,20 +711,68 @@ def main():
             sources["BTC"] = "Alpaca Crypto (BTC/USD)"
     except Exception as e:
         print(f"[WARN] Alpaca BTC failed: {e}")
+    if "BTC" not in frames:
+        try:
+            cb_btc = _fetch_coinbase_btc()
+            if cb_btc is not None:
+                frames["BTC"] = cb_btc
+                sources["BTC"] = "Coinbase Public (BTC-USD)"
+        except Exception as e:
+            print(f"[WARN] Coinbase BTC failed: {e}")
 
     for k, df in _fetch_cboe_vol_indices().items():
         frames[k] = df
-        sources[k] = f"CBOE ({k})"
+        sources[k] = f"CBOE Official CSV ({k})"
 
-    for k, df in _fetch_fred_fx().items():
-        frames[k] = df
-        sources[k] = f"FRED ({k})"
+    # FX & Metals & MOVE: ECB 90d official history + CNBC live 24h quotes (+ Swissquote / FRED / Yahoo fallbacks)
+    ecb_fx = _fetch_ecb_fx_90d()
+    cnbc_map = {"MOVE": ".MOVE", "DXY": ".DXY", "USDJPY": "JPY=", "AUDUSD": "AUD=", "CADJPY": "CADJPY=", "XAU": "XAU="}
+    missing_etfs = [s for s in alpaca_stocks if s not in frames]
+    cnbc_q = _fetch_cnbc_quotes(list(cnbc_map.values()) + missing_etfs)
+    for sym in missing_etfs:
+        if sym in cnbc_q:
+            frames[sym] = _overlay_live_quote(None, cnbc_q[sym])
+            sources[sym] = f"CNBC Quote ({sym})"
 
-    for k, yf_sym in (("MOVE", "^MOVE"), ("XAU", "GC=F")):
-        df = _fetch_yahoo_chart_single(yf_sym)
+    for k in ("DXY", "USDJPY", "AUDUSD", "CADJPY"):
+        base_df = ecb_fx.get(k)
+        q = cnbc_q.get(cnbc_map[k])
+        if q:
+            frames[k] = _overlay_live_quote(base_df, q)
+            sources[k] = f"CNBC + ECB FX ({cnbc_map[k]})" if base_df is not None else f"CNBC FX ({cnbc_map[k]})"
+        elif base_df is not None:
+            sq_pairs = {"USDJPY": ("USD", "JPY"), "AUDUSD": ("AUD", "USD"), "CADJPY": ("CAD", "JPY")}
+            sq = _fetch_swissquote_bbo(*sq_pairs[k]) if k in sq_pairs else None
+            frames[k] = _overlay_live_quote(base_df, sq) if sq else base_df
+            sources[k] = f"Swissquote + ECB ({k})" if sq else f"ECB Official XML ({k})"
+    if not all(k in frames for k in ("DXY", "USDJPY", "AUDUSD", "CADJPY")):
+        for k, df in _fetch_fred_fx().items():
+            if k not in frames:
+                frames[k] = df
+                sources[k] = f"FRED ({k})"
+
+    if ".MOVE" in cnbc_q:
+        frames["MOVE"] = _overlay_live_quote(None, cnbc_q[".MOVE"])
+        sources["MOVE"] = "CNBC Quote (.MOVE)"
+    else:
+        df = _fetch_yahoo_chart_single("^MOVE")
         if df is not None:
-            frames[k] = df
-            sources[k] = f"Yahoo Chart v8 ({yf_sym})"
+            frames["MOVE"] = df
+            sources["MOVE"] = "Yahoo Chart v8 (^MOVE)"
+
+    if "XAU=" in cnbc_q:
+        frames["XAU"] = _overlay_live_quote(None, cnbc_q["XAU="])
+        sources["XAU"] = "CNBC Spot (XAU=)"
+    else:
+        sq_xau = _fetch_swissquote_bbo("XAU", "USD")
+        if sq_xau:
+            frames["XAU"] = _overlay_live_quote(None, sq_xau)
+            sources["XAU"] = "Swissquote Spot (XAU/USD)"
+        else:
+            df = _fetch_yahoo_chart_single("GC=F")
+            if df is not None:
+                frames["XAU"] = df
+                sources["XAU"] = "Yahoo Chart v8 (GC=F)"
 
     for k, hist in frames.items():
         try:
