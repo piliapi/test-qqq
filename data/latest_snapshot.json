@@ -178,24 +178,24 @@
       "quality": "current"
     },
     "XAU": {
-      "price": 3714.6001,
+      "price": 3707.8999,
       "prev": 3638.8,
-      "chgPct": 2.08,
+      "chgPct": 1.9,
       "high52": 5586.2002,
       "low52": 3425.2,
-      "ma50": 3902.692,
+      "ma50": 3902.558,
       "asOf": "2026-12-17",
       "source": "Yahoo Chart v8 (GC=F)",
       "quality": "current"
     },
     "BTC": {
-      "price": 45845.85,
-      "prev": 43982.45,
-      "chgPct": 4.24,
+      "price": 45274.142,
+      "prev": 44770.005,
+      "chgPct": 1.13,
       "high52": 97956.175,
       "low52": 40834.23,
-      "ma50": 61488.6492,
-      "asOf": "2026-12-17",
+      "ma50": 60816.5018,
+      "asOf": "2026-12-18",
       "source": "Alpaca Crypto (BTC/USD)",
       "quality": "current"
     },
@@ -486,7 +486,7 @@
     }
   },
   "revision": "2026.12.18-auto",
-  "generatedAtIso": "2026-12-17T22:06:25.463494Z",
+  "generatedAtIso": "2026-12-18T00:29:27.175482Z",
   "macro_state": {
     "schema_version": "1.0.0",
     "signal_close_date": "2026-12-17",
@@ -582,7 +582,7 @@
       "expires_at": "2026-12-31"
     }
   },
-  "macroStateSyncedAtIso": "2026-12-17T22:05:58.021216Z",
+  "macroStateSyncedAtIso": "2026-12-18T00:28:40.889813Z",
   "series": {
     "yieldDates": [
       "2026-12-01",
