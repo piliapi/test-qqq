@@ -885,14 +885,25 @@ def main():
                 last = float(hist["Close"].iloc[-1])
                 prev = float(hist["Close"].iloc[-2]) if len(hist) > 1 else last
                 ma50 = float(hist["Close"].tail(50).mean()) if len(hist) >= 50 else None
+                prev_tk = snap["tickers"].get(k, {}) or {}
+                hist_hi = round(float(hist["High"].max()), 4)
+                hist_lo = round(float(hist["Low"].min()), 4)
+                if len(hist) >= 200 or prev_tk.get("high52") is None:
+                    high52 = hist_hi
+                else:
+                    high52 = round(max(float(prev_tk["high52"]), hist_hi), 4)
+                if len(hist) >= 200 or prev_tk.get("low52") is None:
+                    low52 = hist_lo
+                else:
+                    low52 = round(min(float(prev_tk["low52"]), hist_lo), 4)
                 snap["tickers"][k] = {
-                    **snap["tickers"].get(k, {}),
+                    **prev_tk,
                     "price": round(last, 4),
                     "prev": round(prev, 4),
                     "chgPct": round((last / prev - 1) * 100, 2) if prev else 0.0,
-                    "high52": round(float(hist["High"].max()), 4),
-                    "low52": round(float(hist["Low"].min()), 4),
-                    "ma50": round(ma50, 4) if ma50 is not None else None,
+                    "high52": high52,
+                    "low52": low52,
+                    "ma50": round(ma50, 4) if ma50 is not None else prev_tk.get("ma50"),
                     "asOf": str(hist.index[-1].date()),
                     "source": sources.get(k, k),
                     "quality": "current",
