@@ -537,9 +537,9 @@
       "stress_count": 2
     },
     "terbos_b4": {
-      "hyg_ief_lt_ma50": true,
-      "lqd_ief_lt_ma50": true,
-      "b4_halve_tb_long": true
+      "hyg_ief_lt_ma50": false,
+      "lqd_ief_lt_ma50": false,
+      "b4_halve_tb_long": false
     },
     "vol_gamma_diag": {
       "vix": 17.51,
