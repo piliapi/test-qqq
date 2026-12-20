@@ -532,36 +532,140 @@ def fetch_cfets_dr_rates(existing_pboc: dict | None = None):
 
 
 def fetch_aaii_sentiment():
-    """Official AAII weekly Investor Sentiment Survey Excel (every Thursday)."""
-    url = "https://www.aaii.com/files/surveys/sentiment.xls"
-    r = requests.get(url, headers=_BROWSER_HDR, timeout=15)
+    """Official AAII weekly Investor Sentiment Survey (3-tier free fallback: Web -> Table -> Substack RSS)."""
+    import html as _html
+    import xml.etree.ElementTree as _ET
+    from email.utils import parsedate_to_datetime as _parsedate
+
+    # Tier 1: AAII official survey page (.datebars cards with full MM/DD/YYYY dates)
+    try:
+        r = requests.get("https://www.aaii.com/sentimentsurvey", headers=_BROWSER_HDR, timeout=15)
+        r.raise_for_status()
+        pat = re.compile(
+            r'<div[^>]*class="date"[^>]*>\s*(\d{1,2}/\d{1,2}/\d{4})\s*</div>.*?'
+            r'class="bar\s+bullish"[^>]*>\s*([0-9.]+)%\s*</div>.*?'
+            r'class="bar\s+neutral"[^>]*>\s*([0-9.]+)%\s*</div>.*?'
+            r'class="bar\s+bearish"[^>]*>\s*([0-9.]+)%\s*</div>',
+            re.S | re.I,
+        )
+        rows = []
+        for m in pat.finditer(r.text):
+            dt = datetime.datetime.strptime(m.group(1), "%m/%d/%Y").date()
+            rows.append((dt, round(float(m.group(2)), 1), round(float(m.group(3)), 1), round(float(m.group(4)), 1)))
+        if rows:
+            rows.sort(key=lambda x: x[0])
+            cur = rows[-1]
+            prv = rows[-2] if len(rows) > 1 else cur
+            return {
+                "bull": cur[1],
+                "neutral": cur[2],
+                "bear": cur[3],
+                "spread": round(cur[1] - cur[3], 1),
+                "prevSpread": round(prv[1] - prv[3], 1),
+                "asOf": cur[0].isoformat(),
+                "source": "AAII Official Web",
+                "quality": "current",
+            }
+    except Exception as e:
+        print(f"[WARN] AAII Web tier1: {e}")
+
+    # Tier 2: AAII official past results HTML table
+    try:
+        r = requests.get("https://www.aaii.com/sentimentsurvey/sent_results", headers=_BROWSER_HDR, timeout=15)
+        r.raise_for_status()
+        pat = re.compile(
+            r'<tr[^>]*align="center"[^>]*>.*?'
+            r'<td[^>]*>\s*([A-Za-z]{3,9}\s+\d{1,2})\s*</td>.*?'
+            r'<td[^>]*>\s*([0-9.]+)%\s*</td>.*?'
+            r'<td[^>]*>\s*([0-9.]+)%\s*</td>.*?'
+            r'<td[^>]*>\s*([0-9.]+)%\s*</td>',
+            re.S | re.I,
+        )
+        today = datetime.date.today()
+        yr = today.year
+        prev_month = None
+        rows = []
+        for m in pat.finditer(r.text):
+            raw_d = re.sub(r"\s+", " ", m.group(1).strip())
+            parsed = None
+            for fmt in ("%b %d %Y", "%B %d %Y"):
+                try:
+                    parsed = datetime.datetime.strptime(f"{raw_d} {yr}", fmt).date()
+                    break
+                except ValueError:
+                    continue
+            if parsed is None:
+                continue
+            if prev_month is None and parsed > today + datetime.timedelta(days=7):
+                yr -= 1
+                parsed = parsed.replace(year=yr)
+            elif prev_month is not None and parsed.month > prev_month + 6:
+                yr -= 1
+                parsed = parsed.replace(year=yr)
+            prev_month = parsed.month
+            rows.append((parsed, round(float(m.group(2)), 1), round(float(m.group(3)), 1), round(float(m.group(4)), 1)))
+            if len(rows) >= 2:
+                break
+        if rows:
+            cur = rows[0]
+            prv = rows[1] if len(rows) > 1 else cur
+            return {
+                "bull": cur[1],
+                "neutral": cur[2],
+                "bear": cur[3],
+                "spread": round(cur[1] - cur[3], 1),
+                "prevSpread": round(prv[1] - prv[3], 1),
+                "asOf": cur[0].isoformat(),
+                "source": "AAII Official Table",
+                "quality": "current",
+            }
+    except Exception as e:
+        print(f"[WARN] AAII Table tier2: {e}")
+
+    # Tier 3: AAII official Substack RSS (CDN-hosted, resilient to datacenter WAF)
+    r = requests.get("https://insights.aaii.com/feed", headers=_BROWSER_HDR, timeout=15)
     r.raise_for_status()
-    df = pd.read_excel(io.BytesIO(r.content), sheet_name=0)
-    dts = pd.to_datetime(df.iloc[:, 0], errors="coerce")
-    valid = df[dts.notna()].copy()
-    if valid.empty:
-        return None
-    valid["_dt"] = dts[dts.notna()]
-    valid = valid.sort_values("_dt").tail(2)
-    cur = valid.iloc[-1]
-    prv = valid.iloc[-2] if len(valid) > 1 else cur
-
-    def _pct(v):
-        fv = float(v)
-        return round(fv * 100.0 if fv <= 1.5 else fv, 1)
-
-    bull, neutral, bear = _pct(cur.iloc[1]), _pct(cur.iloc[2]), _pct(cur.iloc[3])
-    p_bull, p_bear = _pct(prv.iloc[1]), _pct(prv.iloc[3])
-    return {
-        "bull": bull,
-        "neutral": neutral,
-        "bear": bear,
-        "spread": round(bull - bear, 1),
-        "prevSpread": round(p_bull - p_bear, 1),
-        "asOf": pd.Timestamp(cur["_dt"]).strftime("%Y-%m-%d"),
-        "source": "AAII Official XLS",
-        "quality": "current",
-    }
+    root = _ET.fromstring(r.content)
+    parsed_items = []
+    for item in root.findall(".//item"):
+        title = item.findtext("title") or ""
+        if "Sentiment Survey" not in title:
+            continue
+        raw_body = (
+            item.findtext("{http://purl.org/rss/1.0/modules/content/}encoded")
+            or item.findtext("description")
+            or ""
+        )
+        txt = _html.unescape(re.sub(r"<[^>]+>", " ", raw_body))
+        mb = re.search(r"Bullish:\s*([0-9.]+)%", txt, re.I)
+        mn = re.search(r"Neutral:\s*([0-9.]+)%", txt, re.I)
+        mr = re.search(r"Bearish:\s*([0-9.]+)%", txt, re.I)
+        if not (mb and mn and mr):
+            continue
+        pub_s = item.findtext("pubDate") or ""
+        try:
+            pub_dt = _parsedate(pub_s).date()
+            days_back = (pub_dt.weekday() - 2) % 7
+            as_of = (pub_dt - datetime.timedelta(days=days_back)).isoformat()
+        except Exception:
+            as_of = datetime.date.today().isoformat()
+        parsed_items.append((as_of, round(float(mb.group(1)), 1), round(float(mn.group(1)), 1), round(float(mr.group(1)), 1)))
+        if len(parsed_items) >= 2:
+            break
+    if parsed_items:
+        cur = parsed_items[0]
+        prv = parsed_items[1] if len(parsed_items) > 1 else cur
+        return {
+            "bull": cur[1],
+            "neutral": cur[2],
+            "bear": cur[3],
+            "spread": round(cur[1] - cur[3], 1),
+            "prevSpread": round(prv[1] - prv[3], 1),
+            "asOf": cur[0],
+            "source": "AAII Official RSS",
+            "quality": "current",
+        }
+    return None
 
 
 def fetch_cboe_pcr(existing_pcr: dict | None = None):
