@@ -383,9 +383,9 @@
       "quality": "current"
     },
     "netLiq": {
-      "val": 5.9,
+      "val": 5.87,
       "asOf": "2026-12-18",
-      "source": "FRED (WALCL - WTREGEN - RRPONTSYD)",
+      "source": "FRED PIT (WALCL - WTREGEN - RRPONTSYD)",
       "quality": "current"
     },
     "rrp": {
@@ -527,10 +527,14 @@
     }
   },
   "gating": {
-    "l_credit_proxy": {
-      "hyg_lt_ma50": false,
+    "schema_version": "1.0.0",
+    "signal_close_date": "2026-12-18",
+    "effective_intraday_date": "2026-12-21",
+    "l_a1b_credit": {
+      "hyg_lt_ma50": true,
       "hyg_ief_lt_ma50": true,
-      "credit_pillar_proxy_on": false
+      "v4_a1b_credit": true,
+      "stress_count": 2
     },
     "terbos_b4": {
       "hyg_ief_lt_ma50": true,
@@ -538,12 +542,19 @@
       "b4_halve_tb_long": true
     },
     "vol_gamma_diag": {
-      "vix": 17.39,
-      "vix_expected_daily_move_pct": 1.0869,
-      "vix3m": 20.29,
+      "vix": 17.51,
+      "vix3m": 20.360001,
+      "vix_expected_daily_move_pct": 1.094375,
       "term_inverted": false,
-      "vix9d_vix_ratio": 0.8217,
+      "vix9d_vix_ratio": 0.83438,
       "short_gamma_spike": false
+    },
+    "calendar": {
+      "is_fomc_win": false,
+      "is_cpi_day": false,
+      "is_nfp_day": false,
+      "is_macro_event_day": false,
+      "is_tom_window": false
     }
   },
   "revision": "2026.12.21-auto",
@@ -643,7 +654,7 @@
       "expires_at": "2026-12-31"
     }
   },
-  "macroStateSyncedAtIso": "2026-12-21T14:11:40.900913Z",
+  "macroStateSyncedAtIso": "2026-12-21T15:11:53.146156Z",
   "series": {
     "yieldDates": [
       "2026-12-02",
