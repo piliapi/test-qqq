@@ -383,15 +383,15 @@
       "quality": "current"
     },
     "netLiq": {
-      "val": 5.87,
-      "asOf": "2026-12-18",
+      "val": 5.88,
+      "asOf": "2026-12-21",
       "source": "FRED PIT (WALCL - WTREGEN - RRPONTSYD)",
       "quality": "current"
     },
     "rrp": {
-      "val": 0.47,
-      "prev": 19.5,
-      "asOf": "2026-12-18",
+      "val": 0.3,
+      "prev": 0.47,
+      "asOf": "2026-12-21",
       "source": "FRED RRPONTSYD",
       "quality": "current"
     },
@@ -528,8 +528,8 @@
   },
   "gating": {
     "schema_version": "1.0.0",
-    "signal_close_date": "2026-12-18",
-    "effective_intraday_date": "2026-12-21",
+    "signal_close_date": "2026-12-21",
+    "effective_intraday_date": "2026-12-22",
     "l_a1b_credit": {
       "hyg_lt_ma50": true,
       "hyg_ief_lt_ma50": true,
@@ -542,11 +542,11 @@
       "b4_halve_tb_long": true
     },
     "vol_gamma_diag": {
-      "vix": 17.51,
-      "vix3m": 20.360001,
-      "vix_expected_daily_move_pct": 1.094375,
+      "vix": 16.98,
+      "vix3m": 19.83,
+      "vix_expected_daily_move_pct": 1.06125,
       "term_inverted": false,
-      "vix9d_vix_ratio": 0.83438,
+      "vix9d_vix_ratio": 0.878092,
       "short_gamma_spike": false
     },
     "calendar": {
@@ -561,10 +561,10 @@
   "generatedAtIso": "2026-12-21T14:12:59.874216Z",
   "macro_state": {
     "schema_version": "1.0.0",
-    "signal_close_date": "2026-12-18",
-    "effective_intraday_date": "2026-12-21",
+    "signal_close_date": "2026-12-21",
+    "effective_intraday_date": "2026-12-22",
     "data_lineage": {
-      "L1_zero_lag_close": "2026-12-18",
+      "L1_zero_lag_close": "2026-12-21",
       "L2_fred_lag_sessions": 2,
       "L2_gld_holdings_lag_sessions": 1,
       "L3_advisory_only": [
@@ -572,21 +572,21 @@
       ]
     },
     "vol_gamma": {
-      "vix": 17.51,
-      "vix3m": 20.360001,
-      "vix9d": 14.61,
-      "vix1d": 14.74,
-      "move": 87.04,
-      "vix_expected_daily_move_pct": 1.094375,
-      "vix_median252": 17.5,
-      "vix_le_median252": false,
+      "vix": 16.98,
+      "vix3m": 19.83,
+      "vix9d": 14.91,
+      "vix1d": 12.24,
+      "move": 87.76,
+      "vix_expected_daily_move_pct": 1.06125,
+      "vix_median252": 17.485,
+      "vix_le_median252": true,
       "term_inverted": false,
       "short_gamma_spike": false,
-      "vix9d_vix_ratio": 0.83438,
-      "vix_pct252": 0.503968,
+      "vix9d_vix_ratio": 0.878092,
+      "vix_pct252": 0.420635,
       "move_pct252": 0.718254,
       "dual_vol_alert": false,
-      "dual_vol_pct252": 0.503968
+      "dual_vol_pct252": 0.420635
     },
     "credit_rate": {
       "hyg_lt_ma50": true,
@@ -596,39 +596,39 @@
       "b4_credit_filter": true,
       "b4_credit_filter_v2": false,
       "v4_a1b_credit": true,
-      "ief_lt_ma50": false,
-      "hy_oas": 3.89,
-      "hy_oas_chg20": 0.46,
-      "hy_oas_z63": 1.647367,
-      "dfii10": 2.81,
-      "dfii10_chg20": -0.08,
-      "dfii10_z63": -0.949157,
-      "dgs2": 4.71,
-      "dgs2_gt_ma50": false,
-      "dgs10": 4.9,
-      "mt_rate_tighten_legacy": false,
-      "mt_rate_tighten_v2": false,
+      "ief_lt_ma50": true,
+      "hy_oas": 3.71,
+      "hy_oas_chg20": 0.24,
+      "hy_oas_z63": 0.751027,
+      "dfii10": 2.86,
+      "dfii10_chg20": -0.02,
+      "dfii10_z63": -0.584473,
+      "dgs2": 4.81,
+      "dgs2_gt_ma50": true,
+      "dgs10": 4.99,
+      "mt_rate_tighten_legacy": true,
+      "mt_rate_tighten_v2": true,
       "mt_rate_tighten_delta": 0
     },
     "breadth_cycle": {
       "sp500_above_50": 0.418,
-      "r2000_above_50": 0.310796,
-      "sp500_above_200": 0.531187,
-      "r2000_above_200": 0.320399,
+      "r2000_above_50": 0.323851,
+      "sp500_above_200": 0.539235,
+      "r2000_above_200": 0.331479,
       "v4_stress_count": 2,
-      "spy_close": 670.7,
+      "spy_close": 672.5,
       "spy_proxy_symbol": "VOO",
       "spy_gt_ma20": true,
       "spy_gt_ma50": false,
       "spy_gt_ma200": false,
-      "spy_dd252": -0.06353,
+      "spy_dd252": -0.061016,
       "terbos_bear_3g_raw": true,
       "terbos_bear_3g_exempt": true,
       "terbos_bear_3g_active": false
     },
     "liquidity_fx": {
-      "usdjpy_hv20_pct252": 0.242063,
-      "gvz_pct252": 0.605159,
+      "usdjpy_hv20_pct252": 0.246032,
+      "gvz_pct252": 0.603175,
       "cadjpy_stress": false,
       "sofr_iorb_stress_non_qend": false,
       "cross_asset_deleveraging": false
@@ -641,7 +641,7 @@
       "is_tom_window": false
     },
     "advisory_l3": {
-      "fed_net_liq_b": 5865.717
+      "fed_net_liq_b": 5880.501
     },
     "override": {
       "level": "NORMAL",
@@ -654,7 +654,7 @@
       "expires_at": "2026-12-31"
     }
   },
-  "macroStateSyncedAtIso": "2026-12-21T15:11:53.146156Z",
+  "macroStateSyncedAtIso": "2026-12-21T23:24:21.280216Z",
   "series": {
     "yieldDates": [
       "2026-12-02",
