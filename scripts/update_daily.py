@@ -705,10 +705,18 @@ def fetch_shiller_cape(spy_price: float | None = None, existing_cape: dict | Non
     xls_url = "http://www.econ.yale.edu/~shiller/data/ie_data.xls"
     try:
         sh = requests.get("https://shillerdata.com/", headers=_BROWSER_HDR, timeout=10).text
-        links = re.findall(r'href=["\']([^"\']*ie_data\.xls[^"\']*)["\']', sh, re.I)
-        if links:
-            u = links[0]
-            xls_url = u if u.startswith("http") else ("https:" + u if u.startswith("//") else "https://shillerdata.com/" + u.lstrip("/"))
+        # shillerdata.com (GoDaddy) embeds CDN links like "//img1.wsimg.com/.../ie_data.xls" in JSON/script blocks
+        links = re.findall(r'(?:https?:)?//[^"\'\s<>\\]+ie_data\.xlsx?', sh, re.I)
+        if not links:
+            links = re.findall(r'href=["\']([^"\']*ie_data\.xlsx?[^"\']*)["\']', sh, re.I)
+        # Prefer non-Yale live links over the frozen 2023-09 Yale mirror
+        live_links = [u for u in links if "econ.yale.edu" not in u.lower()]
+        chosen = live_links[0] if live_links else (links[0] if links else None)
+        if chosen:
+            xls_url = (
+                chosen if chosen.startswith("http")
+                else ("https:" + chosen if chosen.startswith("//") else "https://shillerdata.com/" + chosen.lstrip("/"))
+            )
     except Exception:
         pass
     r = requests.get(xls_url, headers=_BROWSER_HDR, timeout=15)
@@ -726,13 +734,21 @@ def fetch_shiller_cape(spy_price: float | None = None, existing_cape: dict | Non
     daily_est = cape_val
     if spy_price and pd.notna(row["P_num"]) and float(row["P_num"]) > 0:
         daily_est = round(cape_val * (spy_price * 10.0) / float(row["P_num"]), 2)
+    quality = "current"
+    try:
+        yr, mo = (int(x) for x in d_str.split("-")[:2])
+        age_months = (datetime.now(timezone.utc).year - yr) * 12 + (datetime.now(timezone.utc).month - mo)
+        if age_months > 4:
+            quality = "stale"
+    except Exception:
+        pass
     out = dict(existing_cape or {})
     out.update({
         "val": cape_val,
         "dailyEst": daily_est,
         "asOf": d_str,
         "source": "Shiller Official XLS (ie_data.xls)",
-        "quality": "current",
+        "quality": quality,
     })
     return out
 
@@ -759,7 +775,7 @@ def fetch_buffett_indicator(existing_buffett: dict | None = None):
     return out
 
 
-def fetch_ai_credit_proxy(existing_cds: dict | None = None):
+def fetch_ai_credit_proxy(existing_cds: dict | None = None, headers: dict | None = None):
     """Daily public credit proxy for AI Compute 5Y CDS: FRED BBB/BB OAS + ORCL/CRWV live quotes."""
     out = dict(existing_cds or {})
     dates = []
@@ -771,8 +787,16 @@ def fetch_ai_credit_proxy(existing_cds: dict | None = None):
                 dates.append(obs[0]["date"])
         except Exception:
             pass
+    alpaca_ai = {}
+    if headers:
+        try:
+            alpaca_ai = _fetch_alpaca_stocks(["ORCL", "CRWV"], headers)
+        except Exception:
+            alpaca_ai = {}
     for sym, px_k, chg_k in (("ORCL", "orclPx", "orclChgPct"), ("CRWV", "crwvPx", "crwvChgPct")):
-        df = _fetch_yahoo_chart_single(sym)
+        df = alpaca_ai.get(sym)
+        if df is None or df.empty:
+            df = _fetch_yahoo_chart_single(sym)
         if df is not None and not df.empty:
             last = float(df["Close"].iloc[-1])
             prev = float(df["Close"].iloc[-2]) if len(df) > 1 else last
@@ -954,7 +978,7 @@ def main():
         ("DGS2", "dgs2", 1, 20), ("DGS10", "dgs10", 1, 20), ("DGS30", "dgs30", 1, 20),
         ("DFII10", "dfii10", 1, 20), ("SOFR", "sofr", 1, 5), ("IORB", "iorb", 1, 5),
         ("BAMLH0A0HYM2", "hyOas", 100, 15), ("BAMLC0A0CM", "igOas", 100, 10),
-        ("GVZCLS", "gvz", 1, 10), ("WTREGEN", "tga", 0.001, 10),
+        ("GVZCLS", "gvz", 1, 30), ("WTREGEN", "tga", 0.001, 10),
         ("WALCL", "walcl", 0.001, 5), ("WRESBAL", "reserves", 0.000001, 5),
         ("RRPONTSYD", "rrp", 1, 5), ("M2SL", "m2", 0.001, 5), ("WM2NS", "m2_weekly", 0.001, 5),
     ]
@@ -1093,7 +1117,7 @@ def main():
         print(f"[WARN] Buffett Indicator: {e}")
 
     try:
-        ai_cds = fetch_ai_credit_proxy(snap["macro"].get("aiCds"))
+        ai_cds = fetch_ai_credit_proxy(snap["macro"].get("aiCds"), headers=headers)
         if ai_cds:
             snap["macro"]["aiCds"] = ai_cds
     except Exception as e:
@@ -1156,6 +1180,96 @@ def main():
     snap["generatedAtIso"] = datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z")
     OUT_PATH.write_text(json.dumps(snap, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"Updated {OUT_PATH} -> {snap['revision']}")
+    _sync_cross_asset_parquet(frames, fred_hist)
+
+
+def _sync_cross_asset_parquet(frames: dict, fred_hist: dict) -> None:
+    """Incrementally sync non-Yahoo monitor series into data/macro/cross_asset_daily.parquet.
+
+    Preserves all historical rows <= 2026-12-08 bit-for-bit and only appends/updates
+    newer dates from Alpaca SIP / Alpaca Crypto / ECB+CNBC / FRED GVZCLS.
+    """
+    pq_path = ROOT.parent / "data" / "macro" / "cross_asset_daily.parquet"
+    if not pq_path.is_file():
+        return
+    try:
+        import tempfile
+
+        cur = pd.read_parquet(pq_path)
+        cur["date"] = pd.to_datetime(cur["date"])
+        cutoff_preserve = pd.Timestamp("2026-12-08")
+        sym_map = {
+            "AAPL": "AAPL",
+            "IWM": "IWM",
+            "RSP": "RSP",
+            "BTC-USD": "BTC",
+            "DX-Y.NYB": "DXY",
+            "JPY=X": "USDJPY",
+            "AUDUSD=X": "AUDUSD",
+            "CADJPY=X": "CADJPY",
+            "^MOVE": "MOVE",
+            "GC=F": "XAU",
+        }
+        new_rows = []
+        for pq_sym, mon_key in sym_map.items():
+            df = frames.get(mon_key)
+            if df is None or df.empty:
+                continue
+            sub = df.copy()
+            sub.index = pd.to_datetime(sub.index).tz_localize(None)
+            sub = sub[sub.index > cutoff_preserve]
+            if sub.empty:
+                continue
+            c = pd.to_numeric(sub["Close"], errors="coerce")
+            h = pd.to_numeric(sub["High"], errors="coerce").fillna(c) if "High" in sub.columns else c
+            l = pd.to_numeric(sub["Low"], errors="coerce").fillna(c) if "Low" in sub.columns else c
+            part = pd.DataFrame({
+                "date": sub.index,
+                "symbol": pq_sym,
+                "open": c.to_numpy(dtype="float64"),
+                "high": h.to_numpy(dtype="float64"),
+                "low": l.to_numpy(dtype="float64"),
+                "close": c.to_numpy(dtype="float64"),
+                "adj_close": c.to_numpy(dtype="float64"),
+                "volume": 0.0,
+            }).dropna(subset=["close"])
+            if not part.empty:
+                new_rows.append(part)
+
+        gvz_pts = fred_hist.get("gvz") or []
+        if gvz_pts:
+            g_dates = pd.to_datetime([d for d, _ in gvz_pts])
+            g_vals = pd.to_numeric([v for _, v in gvz_pts], errors="coerce")
+            g_df = pd.DataFrame({
+                "date": g_dates,
+                "symbol": "^GVZ",
+                "open": g_vals,
+                "high": g_vals,
+                "low": g_vals,
+                "close": g_vals,
+                "adj_close": g_vals,
+                "volume": 0.0,
+            }).dropna(subset=["close"])
+            g_df = g_df[g_df["date"] > cutoff_preserve]
+            if not g_df.empty:
+                new_rows.append(g_df)
+
+        if not new_rows:
+            return
+        added = pd.concat(new_rows, ignore_index=True)
+        merged = pd.concat([cur, added], ignore_index=True)
+        merged["date"] = pd.to_datetime(merged["date"]).astype("datetime64[us]")
+        merged = merged.drop_duplicates(["symbol", "date"], keep="last").sort_values(["symbol", "date"]).reset_index(drop=True)
+        with tempfile.NamedTemporaryFile(dir=pq_path.parent, suffix=".parquet", delete=False) as tmp:
+            staged = pathlib.Path(tmp.name)
+        try:
+            merged.to_parquet(staged, index=False, compression="snappy")
+            staged.replace(pq_path)
+            print(f"Synced {pq_path.name} -> max_date={merged['date'].max().date()} (+{len(added)} rows)")
+        finally:
+            staged.unlink(missing_ok=True)
+    except Exception as exc:
+        print(f"[WARN] cross_asset_daily.parquet sync skipped: {exc}")
 
 
 if __name__ == "__main__":
