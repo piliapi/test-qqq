@@ -2,23 +2,23 @@
   "note": "Seeded from 2026-12-03 baseline; run scripts/update_daily.py to refresh.",
   "tickers": {
     "VOO": {
-      "price": 670.7,
-      "prev": 660.95,
+      "price": 668.66,
+      "prev": 658.94,
       "chgPct": 1.48,
-      "high52": 718.47,
-      "low52": 575.3,
-      "ma50": 682.1272,
+      "high52": 716.28,
+      "low52": 573.55,
+      "ma50": 680.0484,
       "asOf": "2026-12-18",
       "source": "Alpaca SIP (VOO)",
       "quality": "current"
     },
     "QQQ": {
-      "price": 677.9,
-      "prev": 667.39,
+      "price": 676.72,
+      "prev": 666.23,
       "chgPct": 1.57,
-      "high52": 762.86,
-      "low52": 554.41,
-      "ma50": 678.133,
+      "high52": 761.53,
+      "low52": 553.45,
+      "ma50": 676.952,
       "asOf": "2026-12-18",
       "source": "Alpaca SIP (QQQ)",
       "quality": "current"
@@ -57,12 +57,12 @@
       "quality": "current"
     },
     "RSP": {
-      "price": 215.04,
-      "prev": 212.57,
+      "price": 214.23,
+      "prev": 211.77,
       "chgPct": 1.16,
-      "high52": 224.2,
-      "low52": 185.94,
-      "ma50": 216.235,
+      "high52": 223.36,
+      "low52": 185.24,
+      "ma50": 215.4226,
       "asOf": "2026-12-18",
       "source": "Alpaca SIP (RSP)",
       "quality": "current"
@@ -112,23 +112,23 @@
       "quality": "current"
     },
     "XLK": {
-      "price": 168.27,
-      "prev": 165.48,
-      "chgPct": 1.69,
-      "high52": 203.25,
-      "low52": 126.38,
-      "ma50": 171.3466,
+      "price": 168.01,
+      "prev": 165.23,
+      "chgPct": 1.68,
+      "high52": 202.94,
+      "low52": 126.19,
+      "ma50": 171.0862,
       "asOf": "2026-12-18",
       "source": "Alpaca SIP (XLK)",
       "quality": "current"
     },
     "XLP": {
-      "price": 89.14,
-      "prev": 88.02,
+      "price": 88.25,
+      "prev": 87.14,
       "chgPct": 1.27,
-      "high52": 93.75,
-      "low52": 75.06,
-      "ma50": 89.589,
+      "high52": 92.81,
+      "low52": 74.31,
+      "ma50": 88.6936,
       "asOf": "2026-12-18",
       "source": "Alpaca SIP (XLP)",
       "quality": "current"
@@ -167,68 +167,68 @@
       "quality": "current"
     },
     "DXY": {
-      "price": 106.394,
+      "price": 106.11,
       "prev": 106.1759,
-      "chgPct": 0.21,
+      "chgPct": -0.06,
       "high52": 106.441,
       "low52": 100.2299,
-      "ma50": 103.4242,
-      "asOf": "2026-12-20",
+      "ma50": 103.4185,
+      "asOf": "2026-12-21",
       "source": "CNBC + ECB FX (.DXY)",
       "quality": "current"
     },
     "XAU": {
-      "price": 3657.75,
+      "price": 3626.49,
       "prev": 3656.89,
-      "chgPct": 0.02,
+      "chgPct": -0.83,
       "high52": 3657.75,
-      "low52": 3656.89,
+      "low52": 3626.49,
       "ma50": null,
-      "asOf": "2026-12-20",
+      "asOf": "2026-12-21",
       "source": "CNBC Spot (XAU=)",
       "quality": "current"
     },
     "BTC": {
-      "price": 45950.11,
-      "prev": 47043.5875,
-      "chgPct": -2.32,
+      "price": 45023.8265,
+      "prev": 46406.2395,
+      "chgPct": -2.98,
       "high52": 97956.175,
       "low52": 40834.23,
-      "ma50": 59592.156,
-      "asOf": "2026-12-20",
+      "ma50": 58937.09,
+      "asOf": "2026-12-21",
       "source": "Alpaca Crypto (BTC/USD)",
       "quality": "current"
     },
     "USDJPY": {
-      "price": 161.63,
+      "price": 161.65,
       "prev": 161.5004,
-      "chgPct": 0.08,
+      "chgPct": 0.09,
       "high52": 162.0423,
       "low52": 156.8034,
-      "ma50": 159.3175,
-      "asOf": "2026-12-20",
+      "ma50": 159.3179,
+      "asOf": "2026-12-21",
       "source": "CNBC + ECB FX (JPY=)",
       "quality": "current"
     },
     "AUDUSD": {
-      "price": 0.646,
+      "price": 0.6485,
       "prev": 0.6468,
-      "chgPct": -0.13,
+      "chgPct": 0.26,
       "high52": 0.7138,
       "low52": 0.6401,
-      "ma50": 0.6771,
-      "asOf": "2026-12-20",
+      "ma50": 0.6772,
+      "asOf": "2026-12-21",
       "source": "CNBC + ECB FX (AUD=)",
       "quality": "current"
     },
     "CADJPY": {
-      "price": 112.05,
+      "price": 112.18,
       "prev": 111.8682,
-      "chgPct": 0.16,
+      "chgPct": 0.28,
       "high52": 113.5596,
       "low52": 110.6923,
-      "ma50": 112.1695,
-      "asOf": "2026-12-20",
+      "ma50": 112.1721,
+      "asOf": "2026-12-21",
       "source": "CNBC + ECB FX (CADJPY=)",
       "quality": "current"
     },
@@ -255,45 +255,45 @@
       "quality": "current"
     },
     "XLB": {
-      "price": 48.96,
-      "prev": 48.47,
-      "chgPct": 1.01,
-      "high52": 54.63,
-      "low52": 43.92,
-      "ma50": 51.0982,
+      "price": 48.56,
+      "prev": 48.07,
+      "chgPct": 1.02,
+      "high52": 54.18,
+      "low52": 43.56,
+      "ma50": 50.68,
       "asOf": "2026-12-18",
       "source": "Alpaca SIP (XLB)",
       "quality": "current"
     },
     "XLRE": {
-      "price": 44.3,
-      "prev": 44.21,
-      "chgPct": 0.2,
-      "high52": 46.07,
-      "low52": 38.79,
-      "ma50": 43.3648,
+      "price": 43.87,
+      "prev": 43.78,
+      "chgPct": 0.21,
+      "high52": 45.62,
+      "low52": 38.42,
+      "ma50": 42.9466,
       "asOf": "2026-12-18",
       "source": "Alpaca SIP (XLRE)",
       "quality": "current"
     },
     "XLU": {
-      "price": 42.97,
-      "prev": 42.72,
+      "price": 42.62,
+      "prev": 42.37,
       "chgPct": 0.59,
-      "high52": 47.06,
-      "low52": 39.03,
-      "ma50": 43.0356,
+      "high52": 46.67,
+      "low52": 38.71,
+      "ma50": 42.6848,
       "asOf": "2026-12-18",
       "source": "Alpaca SIP (XLU)",
       "quality": "current"
     },
     "GDX": {
-      "price": 77.07,
-      "prev": 77.26,
+      "price": 76.26,
+      "prev": 76.45,
       "chgPct": -0.25,
-      "high52": 117.175,
-      "low52": 67.93,
-      "ma50": 81.0138,
+      "high52": 115.95,
+      "low52": 67.22,
+      "ma50": 80.1648,
       "asOf": "2026-12-18",
       "source": "Alpaca SIP (GDX)",
       "quality": "current"
@@ -340,9 +340,9 @@
       "quality": "current"
     },
     "sofr": {
-      "val": 4.17,
-      "prev": 4.18,
-      "asOf": "2026-12-17",
+      "val": 4.18,
+      "prev": 4.17,
+      "asOf": "2026-12-18",
       "source": "FRED SOFR",
       "quality": "current"
     },
@@ -383,9 +383,9 @@
       "quality": "current"
     },
     "netLiq": {
-      "val": 5.9,
+      "val": 5.87,
       "asOf": "2026-12-18",
-      "source": "FRED (WALCL - WTREGEN - RRPONTSYD)",
+      "source": "FRED PIT (WALCL - WTREGEN - RRPONTSYD)",
       "quality": "current"
     },
     "rrp": {
@@ -396,9 +396,9 @@
       "quality": "current"
     },
     "gldTonnes": {
-      "val": 1024.96,
-      "prev": 1028.74,
-      "asOf": "2026-12-17",
+      "val": 1039.2,
+      "prev": 1024.96,
+      "asOf": "2026-12-18",
       "source": "SPDR Gold Shares Official XLSX",
       "quality": "current"
     },
@@ -442,18 +442,18 @@
       "unit": "T"
     },
     "jgb10": {
-      "val": 2.7,
-      "prev": 2.61,
-      "asOf": "2026-12-17",
+      "val": 2.73,
+      "prev": 2.7,
+      "asOf": "2026-12-18",
       "source": "Japan MOF Official CSV",
       "quality": "current"
     },
-    "jgb10Dec1": 2.7,
+    "jgb10Dec1": 2.73,
     "cnnFg": {
-      "val": 40.43,
-      "prev": 32.03,
-      "label": "Fear",
-      "asOf": "2026-12-18",
+      "val": 46.63,
+      "prev": 38.57,
+      "label": "Neutral",
+      "asOf": "2026-12-21",
       "source": "CNN Fear & Greed JSON",
       "quality": "current"
     },
@@ -465,10 +465,10 @@
       "quality": "current"
     },
     "pboc": {
-      "dr001": 1.3188,
-      "dr007": 1.3294,
-      "dr014": 1.3545,
-      "asOf": "2026-12-18",
+      "dr001": 1.3016,
+      "dr007": 1.3368,
+      "dr014": 1.3778,
+      "asOf": "2026-12-21",
       "source": "CFETS 官方 JSON (DR001/DR007)",
       "quality": "current"
     },
@@ -491,9 +491,9 @@
       "quality": "current"
     },
     "cape": {
-      "val": 38.33,
-      "dailyEst": 37.65,
-      "asOf": "2026-12",
+      "val": 30.81,
+      "dailyEst": 49.63,
+      "asOf": "2023-09",
       "source": "Shiller Official XLS (ie_data.xls)",
       "quality": "current"
     },
@@ -527,10 +527,14 @@
     }
   },
   "gating": {
-    "l_credit_proxy": {
-      "hyg_lt_ma50": false,
+    "schema_version": "1.0.0",
+    "signal_close_date": "2026-12-18",
+    "effective_intraday_date": "2026-12-21",
+    "l_a1b_credit": {
+      "hyg_lt_ma50": true,
       "hyg_ief_lt_ma50": true,
-      "credit_pillar_proxy_on": false
+      "v4_a1b_credit": true,
+      "stress_count": 2
     },
     "terbos_b4": {
       "hyg_ief_lt_ma50": true,
@@ -538,16 +542,23 @@
       "b4_halve_tb_long": true
     },
     "vol_gamma_diag": {
-      "vix": 17.39,
-      "vix_expected_daily_move_pct": 1.0869,
-      "vix3m": 20.29,
+      "vix": 17.51,
+      "vix3m": 20.360001,
+      "vix_expected_daily_move_pct": 1.094375,
       "term_inverted": false,
-      "vix9d_vix_ratio": 0.8217,
+      "vix9d_vix_ratio": 0.83438,
       "short_gamma_spike": false
+    },
+    "calendar": {
+      "is_fomc_win": false,
+      "is_cpi_day": false,
+      "is_nfp_day": false,
+      "is_macro_event_day": false,
+      "is_tom_window": false
     }
   },
   "revision": "2026.12.21-auto",
-  "generatedAtIso": "2026-12-20T23:01:31.105262Z",
+  "generatedAtIso": "2026-12-21T13:56:33.926752Z",
   "macro_state": {
     "schema_version": "1.0.0",
     "signal_close_date": "2026-12-18",
@@ -565,7 +576,7 @@
       "vix3m": 20.360001,
       "vix9d": 14.61,
       "vix1d": 14.74,
-      "move": 93.5121,
+      "move": 87.04,
       "vix_expected_daily_move_pct": 1.094375,
       "vix_median252": 17.5,
       "vix_le_median252": false,
@@ -573,7 +584,7 @@
       "short_gamma_spike": false,
       "vix9d_vix_ratio": 0.83438,
       "vix_pct252": 0.503968,
-      "move_pct252": 0.769841,
+      "move_pct252": 0.718254,
       "dual_vol_alert": false,
       "dual_vol_pct252": 0.503968
     },
@@ -616,8 +627,8 @@
       "terbos_bear_3g_active": false
     },
     "liquidity_fx": {
-      "usdjpy_hv20_pct252": 0.095238,
-      "gvz_pct252": 0.734127,
+      "usdjpy_hv20_pct252": 0.242063,
+      "gvz_pct252": 0.605159,
       "cadjpy_stress": false,
       "sofr_iorb_stress_non_qend": false,
       "cross_asset_deleveraging": false
@@ -643,7 +654,7 @@
       "expires_at": "2026-12-31"
     }
   },
-  "macroStateSyncedAtIso": "2026-12-20T23:00:41.324620Z",
+  "macroStateSyncedAtIso": "2026-12-21T13:57:01.758951Z",
   "series": {
     "yieldDates": [
       "2026-12-02",
@@ -764,7 +775,6 @@
       371
     ],
     "jgbDates": [
-      "12-02",
       "12-03",
       "12-04",
       "12-07",
@@ -775,10 +785,10 @@
       "12-14",
       "12-15",
       "12-16",
-      "12-17"
+      "12-17",
+      "12-18"
     ],
     "jgbVals": [
-      2.78,
       2.81,
       2.78,
       2.77,
@@ -789,49 +799,50 @@
       2.59,
       2.62,
       2.61,
-      2.7
+      2.7,
+      2.73
     ]
   },
   "sectors": [
     {
       "symbol": "XLK",
       "name": "科技",
-      "price": 168.27,
-      "chgPct": 1.69,
+      "price": 168.01,
+      "chgPct": 1.68,
       "asOf": "2026-12-18"
     },
     {
       "symbol": "XLP",
       "name": "必需消费",
-      "price": 89.14,
+      "price": 88.25,
       "chgPct": 1.27,
       "asOf": "2026-12-18"
     },
     {
       "symbol": "XLB",
       "name": "原材料",
-      "price": 48.96,
-      "chgPct": 1.01,
+      "price": 48.56,
+      "chgPct": 1.02,
       "asOf": "2026-12-18"
     },
     {
       "symbol": "XLRE",
       "name": "房地产",
-      "price": 44.3,
-      "chgPct": 0.2,
+      "price": 43.87,
+      "chgPct": 0.21,
       "asOf": "2026-12-18"
     },
     {
       "symbol": "XLU",
       "name": "公用事业",
-      "price": 42.97,
+      "price": 42.62,
       "chgPct": 0.59,
       "asOf": "2026-12-18"
     },
     {
       "symbol": "GDX",
       "name": "金矿股",
-      "price": 77.07,
+      "price": 76.26,
       "chgPct": -0.25,
       "asOf": "2026-12-18"
     }
