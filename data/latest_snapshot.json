@@ -396,9 +396,9 @@
       "quality": "current"
     },
     "gldTonnes": {
-      "val": 1039.2,
-      "prev": 1024.96,
-      "asOf": "2026-12-18",
+      "val": 1037.78,
+      "prev": 1039.2,
+      "asOf": "2026-12-21",
       "source": "SPDR Gold Shares Official XLSX",
       "quality": "current"
     },
@@ -654,7 +654,7 @@
       "expires_at": "2026-12-31"
     }
   },
-  "macroStateSyncedAtIso": "2026-12-21T23:24:21.280216Z",
+  "macroStateSyncedAtIso": "2026-12-22T11:31:28.238278Z",
   "series": {
     "yieldDates": [
       "2026-12-02",
