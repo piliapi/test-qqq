@@ -2,378 +2,378 @@
   "note": "Seeded from 2026-12-03 baseline; run scripts/update_daily.py to refresh.",
   "tickers": {
     "VOO": {
-      "price": 672.5,
-      "prev": 672.5,
+      "price": 669.94,
+      "prev": 669.94,
       "chgPct": 0.0,
       "high52": 716.28,
       "low52": 573.55,
       "ma50": 680.0484,
-      "asOf": "2026-12-21",
+      "asOf": "2026-12-22",
       "source": "CNBC Quote (VOO)",
       "quality": "current"
     },
     "QQQ": {
-      "price": 677.99,
-      "prev": 677.99,
+      "price": 669.19,
+      "prev": 669.19,
       "chgPct": 0.0,
       "high52": 761.53,
       "low52": 553.45,
       "ma50": 676.952,
-      "asOf": "2026-12-21",
+      "asOf": "2026-12-22",
       "source": "CNBC Quote (QQQ)",
       "quality": "current"
     },
     "SOXX": {
-      "price": 147.52,
-      "prev": 147.52,
+      "price": 140.61,
+      "prev": 140.61,
       "chgPct": 0.0,
       "high52": 218.17,
       "low52": 94.5,
       "ma50": 149.2626,
-      "asOf": "2026-12-21",
+      "asOf": "2026-12-22",
       "source": "CNBC Quote (SOXX)",
       "quality": "current"
     },
     "SPY": {
-      "price": 731.48,
-      "prev": 731.48,
+      "price": 728.7,
+      "prev": 728.7,
       "chgPct": 0.0,
       "high52": 779.08,
       "low52": 624.07,
       "ma50": 739.6344,
-      "asOf": "2026-12-21",
+      "asOf": "2026-12-22",
       "source": "CNBC Quote (SPY)",
       "quality": "current"
     },
     "IWM": {
-      "price": 267.59,
-      "prev": 267.59,
+      "price": 265.58,
+      "prev": 265.58,
       "chgPct": 0.0,
       "high52": 303.15,
       "low52": 236.54,
       "ma50": 272.072,
-      "asOf": "2026-12-21",
+      "asOf": "2026-12-22",
       "source": "CNBC Quote (IWM)",
       "quality": "current"
     },
     "RSP": {
-      "price": 214.79,
-      "prev": 214.79,
+      "price": 214.52,
+      "prev": 214.52,
       "chgPct": 0.0,
       "high52": 223.36,
       "low52": 185.24,
       "ma50": 215.4226,
-      "asOf": "2026-12-21",
+      "asOf": "2026-12-22",
       "source": "CNBC Quote (RSP)",
       "quality": "current"
     },
     "AAPL": {
-      "price": 342.01,
-      "prev": 342.01,
+      "price": 341.54,
+      "prev": 341.54,
       "chgPct": 0.0,
       "high52": 360.83,
       "low52": 242.57,
       "ma50": 345.367,
-      "asOf": "2026-12-21",
+      "asOf": "2026-12-22",
       "source": "CNBC Quote (AAPL)",
       "quality": "current"
     },
     "HYG": {
-      "price": 76.16,
-      "prev": 76.16,
+      "price": 76.12,
+      "prev": 76.12,
       "chgPct": 0.0,
       "high52": 77.93,
       "low52": 74.7,
       "ma50": 75.9456,
-      "asOf": "2026-12-21",
+      "asOf": "2026-12-22",
       "source": "CNBC Quote (HYG)",
       "quality": "current"
     },
     "LQD": {
-      "price": 102.97,
-      "prev": 102.97,
+      "price": 102.92,
+      "prev": 102.92,
       "chgPct": 0.0,
       "high52": 107.1,
       "low52": 99.93,
       "ma50": 102.6744,
-      "asOf": "2026-12-21",
+      "asOf": "2026-12-22",
       "source": "CNBC Quote (LQD)",
       "quality": "current"
     },
     "IEF": {
-      "price": 90.72,
-      "prev": 90.72,
+      "price": 90.76,
+      "prev": 90.76,
       "chgPct": 0.0,
       "high52": 94.48,
       "low52": 87.72,
       "ma50": 90.338,
-      "asOf": "2026-12-21",
+      "asOf": "2026-12-22",
       "source": "CNBC Quote (IEF)",
       "quality": "current"
     },
     "XLK": {
-      "price": 168.59,
-      "prev": 168.59,
+      "price": 164.74,
+      "prev": 164.74,
       "chgPct": 0.0,
       "high52": 202.94,
       "low52": 126.19,
       "ma50": 171.0862,
-      "asOf": "2026-12-21",
+      "asOf": "2026-12-22",
       "source": "CNBC Quote (XLK)",
       "quality": "current"
     },
     "XLP": {
-      "price": 87.26,
-      "prev": 87.26,
+      "price": 87.96,
+      "prev": 87.96,
       "chgPct": 0.0,
       "high52": 92.81,
       "low52": 74.31,
       "ma50": 88.6936,
-      "asOf": "2026-12-21",
+      "asOf": "2026-12-22",
       "source": "CNBC Quote (XLP)",
       "quality": "current"
     },
     "VIX": {
-      "price": 17.0,
-      "prev": 17.39,
-      "chgPct": -2.24,
+      "price": 17.35,
+      "prev": 17.0,
+      "chgPct": 2.06,
       "high52": 40.03,
       "low52": 13.38,
-      "ma50": 21.3686,
-      "asOf": "2026-12-21",
+      "ma50": 21.4102,
+      "asOf": "2026-12-22",
       "source": "CBOE Official CSV (VIX)",
       "quality": "current"
     },
     "VIX9D": {
-      "price": 14.83,
-      "prev": 14.29,
-      "chgPct": 3.78,
+      "price": 15.0,
+      "prev": 14.83,
+      "chgPct": 1.15,
       "high52": 46.21,
       "low52": 8.99,
-      "ma50": 21.0378,
-      "asOf": "2026-12-21",
+      "ma50": 21.1042,
+      "asOf": "2026-12-22",
       "source": "CBOE Official CSV (VIX9D)",
       "quality": "current"
     },
     "MOVE": {
-      "price": 86.93,
-      "prev": 87.04,
-      "chgPct": -0.13,
+      "price": 86.89,
+      "prev": 86.93,
+      "chgPct": -0.05,
       "high52": 87.84,
-      "low52": 86.93,
+      "low52": 86.89,
       "ma50": null,
-      "asOf": "2026-12-21",
+      "asOf": "2026-12-22",
       "source": "CNBC Quote (.MOVE)",
       "quality": "current"
     },
     "DXY": {
-      "price": 106.271,
-      "prev": 106.1759,
-      "chgPct": 0.09,
+      "price": 106.187,
+      "prev": 106.1408,
+      "chgPct": 0.04,
       "high52": 106.441,
       "low52": 100.2299,
-      "ma50": 103.4217,
-      "asOf": "2026-12-21",
+      "ma50": 103.4975,
+      "asOf": "2026-12-22",
       "source": "CNBC + ECB FX (.DXY)",
       "quality": "current"
     },
     "XAU": {
-      "price": 3622.28,
-      "prev": 3617.76,
-      "chgPct": 0.12,
+      "price": 3611.12,
+      "prev": 3597.55,
+      "chgPct": 0.38,
       "high52": 3657.75,
-      "low52": 3617.76,
+      "low52": 3597.55,
       "ma50": null,
-      "asOf": "2026-12-21",
+      "asOf": "2026-12-22",
       "source": "CNBC Spot (XAU=)",
       "quality": "current"
     },
     "BTC": {
-      "price": 45516.08,
-      "prev": 44995.99,
-      "chgPct": 1.16,
+      "price": 46968.61,
+      "prev": 47976.41,
+      "chgPct": -2.1,
       "high52": 97963.62,
       "low52": 40787.96,
-      "ma50": 58311.05,
-      "asOf": "2026-12-22",
+      "ma50": 57752.8938,
+      "asOf": "2026-12-23",
       "source": "Coinbase Public (BTC-USD)",
       "quality": "current"
     },
     "USDJPY": {
-      "price": 161.7,
-      "prev": 161.5004,
-      "chgPct": 0.12,
+      "price": 161.63,
+      "prev": 161.6232,
+      "chgPct": 0.0,
       "high52": 162.0423,
       "low52": 156.8034,
-      "ma50": 159.3189,
-      "asOf": "2026-12-21",
+      "ma50": 159.3874,
+      "asOf": "2026-12-22",
       "source": "CNBC + ECB FX (JPY=)",
       "quality": "current"
     },
     "AUDUSD": {
-      "price": 0.6483,
-      "prev": 0.6468,
-      "chgPct": 0.22,
+      "price": 0.6501,
+      "prev": 0.6482,
+      "chgPct": 0.29,
       "high52": 0.7138,
       "low52": 0.6401,
-      "ma50": 0.6772,
-      "asOf": "2026-12-21",
+      "ma50": 0.6762,
+      "asOf": "2026-12-22",
       "source": "CNBC + ECB FX (AUD=)",
       "quality": "current"
     },
     "CADJPY": {
-      "price": 112.46,
-      "prev": 111.8682,
-      "chgPct": 0.53,
+      "price": 112.62,
+      "prev": 112.1444,
+      "chgPct": 0.42,
       "high52": 113.5596,
       "low52": 110.6923,
-      "ma50": 112.1777,
-      "asOf": "2026-12-21",
+      "ma50": 112.2031,
+      "asOf": "2026-12-22",
       "source": "CNBC + ECB FX (CADJPY=)",
       "quality": "current"
     },
     "VIX3M": {
-      "price": 19.89,
-      "prev": 20.29,
-      "chgPct": -1.97,
+      "price": 20.13,
+      "prev": 19.89,
+      "chgPct": 1.21,
       "high52": 33.31,
       "low52": 17.21,
-      "ma50": 21.9576,
-      "asOf": "2026-12-21",
+      "ma50": 22.0016,
+      "asOf": "2026-12-22",
       "source": "CBOE Official CSV (VIX3M)",
       "quality": "current"
     },
     "VIX1D": {
-      "price": 12.39,
-      "prev": 14.87,
-      "chgPct": -16.68,
+      "price": 13.03,
+      "prev": 12.39,
+      "chgPct": 5.17,
       "high52": 60.03,
       "low52": 5.4,
-      "ma50": 19.6892,
-      "asOf": "2026-12-21",
+      "ma50": 19.7954,
+      "asOf": "2026-12-22",
       "source": "CBOE Official CSV (VIX1D)",
       "quality": "current"
     },
     "XLB": {
-      "price": 48.85,
-      "prev": 48.85,
+      "price": 48.89,
+      "prev": 48.89,
       "chgPct": 0.0,
       "high52": 54.18,
       "low52": 43.56,
       "ma50": 50.68,
-      "asOf": "2026-12-21",
+      "asOf": "2026-12-22",
       "source": "CNBC Quote (XLB)",
       "quality": "current"
     },
     "XLRE": {
-      "price": 43.94,
-      "prev": 43.94,
+      "price": 44.24,
+      "prev": 44.24,
       "chgPct": 0.0,
       "high52": 45.62,
       "low52": 38.42,
       "ma50": 42.9466,
-      "asOf": "2026-12-21",
+      "asOf": "2026-12-22",
       "source": "CNBC Quote (XLRE)",
       "quality": "current"
     },
     "XLU": {
-      "price": 42.84,
-      "prev": 42.84,
+      "price": 43.09,
+      "prev": 43.09,
       "chgPct": 0.0,
       "high52": 46.67,
       "low52": 38.71,
       "ma50": 42.6848,
-      "asOf": "2026-12-21",
+      "asOf": "2026-12-22",
       "source": "CNBC Quote (XLU)",
       "quality": "current"
     },
     "GDX": {
-      "price": 76.47,
-      "prev": 76.47,
+      "price": 76.05,
+      "prev": 76.05,
       "chgPct": 0.0,
       "high52": 115.95,
       "low52": 67.22,
       "ma50": 80.1648,
-      "asOf": "2026-12-21",
+      "asOf": "2026-12-22",
       "source": "CNBC Quote (GDX)",
       "quality": "current"
     },
     "GLD": {
-      "price": 331.29,
-      "prev": 331.29,
+      "price": 329.68,
+      "prev": 329.68,
       "chgPct": 0.0,
       "high52": 509.7,
       "low52": 313.96,
       "ma50": 355.661,
-      "asOf": "2026-12-21",
+      "asOf": "2026-12-22",
       "source": "CNBC Quote (GLD)",
       "quality": "current"
     }
   },
   "macro": {
     "dgs2": {
-      "val": 4.81,
+      "val": 4.86,
       "prev": 4.81,
-      "asOf": "2026-12-18",
+      "asOf": "2026-12-21",
       "source": "FRED DGS2",
       "quality": "current"
     },
     "dgs10": {
-      "val": 4.98,
-      "prev": 4.99,
-      "asOf": "2026-12-18",
+      "val": 5.02,
+      "prev": 4.98,
+      "asOf": "2026-12-21",
       "source": "FRED DGS10",
       "quality": "current"
     },
     "dgs30": {
-      "val": 5.37,
-      "prev": 5.38,
-      "asOf": "2026-12-18",
+      "val": 5.41,
+      "prev": 5.37,
+      "asOf": "2026-12-21",
       "source": "FRED DGS30",
       "quality": "current"
     },
     "dfii10": {
-      "val": 2.84,
-      "prev": 2.86,
-      "asOf": "2026-12-18",
+      "val": 2.87,
+      "prev": 2.84,
+      "asOf": "2026-12-21",
       "source": "FRED DFII10",
       "quality": "current"
     },
     "sofr": {
-      "val": 4.18,
-      "prev": 4.17,
-      "asOf": "2026-12-18",
+      "val": 4.17,
+      "prev": 4.18,
+      "asOf": "2026-12-21",
       "source": "FRED SOFR",
       "quality": "current"
     },
     "iorb": {
       "val": 4.15,
       "prev": 4.15,
-      "asOf": "2026-12-22",
+      "asOf": "2026-12-23",
       "source": "FRED IORB",
       "quality": "current"
     },
     "hyOas": {
-      "val": 365.0,
-      "prev": 371.0,
-      "asOf": "2026-12-18",
+      "val": 357.0,
+      "prev": 365.0,
+      "asOf": "2026-12-21",
       "source": "FRED BAMLH0A0HYM2",
       "quality": "current"
     },
     "igOas": {
-      "val": 97.0,
-      "prev": 99.0,
-      "asOf": "2026-12-18",
+      "val": 96.0,
+      "prev": 97.0,
+      "asOf": "2026-12-21",
       "source": "FRED BAMLC0A0CM",
       "quality": "current"
     },
     "gvz": {
-      "val": 27.12,
-      "prev": 27.65,
-      "asOf": "2026-12-18",
+      "val": 27.72,
+      "prev": 27.12,
+      "asOf": "2026-12-21",
       "source": "FRED GVZCLS",
       "quality": "current",
-      "wkAgo": 29.47
+      "wkAgo": 30.58
     },
     "tga": {
       "val": 849.68,
@@ -385,7 +385,7 @@
     "netLiq": {
       "val": 5.9,
       "asOf": "2026-12-22",
-      "source": "FRED PIT (WALCL - WTREGEN - RRPONTSYD)",
+      "source": "FRED (WALCL - WTREGEN - RRPONTSYD)",
       "quality": "current"
     },
     "rrp": {
@@ -397,8 +397,8 @@
     },
     "gldTonnes": {
       "val": 1037.78,
-      "prev": 1039.2,
-      "asOf": "2026-12-21",
+      "prev": 1037.78,
+      "asOf": "2026-12-22",
       "source": "SPDR Gold Shares Official XLSX",
       "quality": "current"
     },
@@ -419,9 +419,9 @@
       "quality": "current"
     },
     "move": {
-      "val": 86.93,
-      "prev": 87.04,
-      "asOf": "2026-12-21",
+      "val": 86.89,
+      "prev": 86.93,
+      "asOf": "2026-12-22",
       "source": "CNBC Quote (.MOVE)",
       "quality": "current"
     },
@@ -434,41 +434,41 @@
       "unit": "T"
     },
     "m2": {
-      "val": 23.49,
-      "prev": 23.37,
-      "asOf": "2026-11-02",
+      "val": 23.64,
+      "prev": 23.66,
+      "asOf": "2026-11-30",
       "source": "FRED WM2NS (周频M2)",
       "quality": "current",
       "unit": "T"
     },
     "jgb10": {
-      "val": 2.74,
-      "prev": 2.73,
-      "asOf": "2026-12-21",
+      "val": 2.75,
+      "prev": 2.74,
+      "asOf": "2026-12-22",
       "source": "Japan MOF Official CSV",
       "quality": "current"
     },
-    "jgb10Dec1": 2.74,
+    "jgb10Dec1": 2.75,
     "cnnFg": {
-      "val": 40.14,
-      "prev": 38.63,
+      "val": 44.11,
+      "prev": 40.14,
       "label": "Fear",
-      "asOf": "2026-12-21",
+      "asOf": "2026-12-22",
       "source": "CNN Fear & Greed JSON",
       "quality": "current"
     },
     "gldPrice": {
-      "val": 331.29,
-      "prev": 331.29,
-      "asOf": "2026-12-21",
+      "val": 329.68,
+      "prev": 329.68,
+      "asOf": "2026-12-22",
       "source": "CNBC Quote (GLD)",
       "quality": "current"
     },
     "pboc": {
-      "dr001": 1.2568,
-      "dr007": 1.2897,
-      "dr014": 1.3552,
-      "asOf": "2026-12-22",
+      "dr001": 1.2431,
+      "dr007": 1.2545,
+      "dr014": 1.3476,
+      "asOf": "2026-12-23",
       "source": "CFETS 官方 JSON (DR001/DR007)",
       "quality": "current"
     },
@@ -484,15 +484,15 @@
     },
     "cboePcr": {
       "equity": 0.57,
-      "total": 0.76,
-      "indexOpt": 0.87,
-      "asOf": "2026-12-21",
+      "total": 0.89,
+      "indexOpt": 1.04,
+      "asOf": "2026-12-22",
       "source": "Cboe Official Daily JSON",
       "quality": "current"
     },
     "cape": {
       "val": 38.33,
-      "dailyEst": 37.86,
+      "dailyEst": 37.71,
       "asOf": "2026-12",
       "source": "Shiller Official XLS (ie_data.xls)",
       "quality": "current"
@@ -506,8 +506,8 @@
       "quality": "current"
     },
     "aiCds": {
-      "bbbOas": 122,
-      "bbOas": 217,
+      "bbbOas": 121,
+      "bbOas": 210,
       "orclPx": 120.98,
       "orclChgPct": 0.43,
       "crwvPx": 54.86,
@@ -527,38 +527,27 @@
     }
   },
   "gating": {
-    "schema_version": "1.0.0",
-    "signal_close_date": "2026-12-22",
-    "effective_intraday_date": "2026-12-23",
-    "l_a1b_credit": {
-      "hyg_lt_ma50": true,
-      "hyg_ief_lt_ma50": true,
-      "v4_a1b_credit": true,
-      "stress_count": 2
+    "l_credit_proxy": {
+      "hyg_lt_ma50": false,
+      "hyg_ief_lt_ma50": false,
+      "credit_pillar_proxy_on": false
     },
     "terbos_b4": {
-      "hyg_ief_lt_ma50": true,
-      "lqd_ief_lt_ma50": true,
-      "b4_halve_tb_long": true
+      "hyg_ief_lt_ma50": false,
+      "lqd_ief_lt_ma50": false,
+      "b4_halve_tb_long": false
     },
     "vol_gamma_diag": {
-      "vix": 17.379999,
-      "vix3m": 20.09,
-      "vix_expected_daily_move_pct": 1.08625,
+      "vix": 17.35,
+      "vix_expected_daily_move_pct": 1.0844,
+      "vix3m": 20.13,
       "term_inverted": false,
-      "vix9d_vix_ratio": 0.865938,
+      "vix9d_vix_ratio": 0.8646,
       "short_gamma_spike": false
-    },
-    "calendar": {
-      "is_fomc_win": false,
-      "is_cpi_day": false,
-      "is_nfp_day": false,
-      "is_macro_event_day": false,
-      "is_tom_window": false
     }
   },
-  "revision": "2026.12.22-auto",
-  "generatedAtIso": "2026-12-22T03:24:31.390893Z",
+  "revision": "2026.12.23-auto",
+  "generatedAtIso": "2026-12-23T02:40:43.770582Z",
   "macro_state": {
     "schema_version": "1.0.0",
     "signal_close_date": "2026-12-22",
@@ -657,7 +646,6 @@
   "macroStateSyncedAtIso": "2026-12-22T23:47:32.413662Z",
   "series": {
     "yieldDates": [
-      "2026-12-03",
       "2026-12-04",
       "2026-12-07",
       "2026-12-08",
@@ -668,10 +656,10 @@
       "2026-12-15",
       "2026-12-16",
       "2026-12-17",
-      "2026-12-18"
+      "2026-12-18",
+      "2026-12-21"
     ],
     "dgs2": [
-      4.86,
       4.79,
       4.79,
       4.83,
@@ -682,10 +670,10 @@
       4.67,
       4.71,
       4.81,
-      4.81
+      4.81,
+      4.86
     ],
     "dgs10": [
-      5.08,
       5.01,
       5.01,
       5.01,
@@ -696,10 +684,10 @@
       4.84,
       4.9,
       4.99,
-      4.98
+      4.98,
+      5.02
     ],
     "dgs30": [
-      5.42,
       5.37,
       5.37,
       5.38,
@@ -710,10 +698,10 @@
       5.24,
       5.3,
       5.38,
-      5.37
+      5.37,
+      5.41
     ],
     "dfii10": [
-      2.95,
       2.9,
       2.89,
       2.88,
@@ -724,7 +712,8 @@
       2.77,
       2.81,
       2.86,
-      2.84
+      2.84,
+      2.87
     ],
     "tgaDates": [
       "2026-10-28",
@@ -747,7 +736,6 @@
       849.68
     ],
     "hyDates": [
-      "2026-12-03",
       "2026-12-04",
       "2026-12-07",
       "2026-12-08",
@@ -758,10 +746,10 @@
       "2026-12-15",
       "2026-12-16",
       "2026-12-17",
-      "2026-12-18"
+      "2026-12-18",
+      "2026-12-21"
     ],
     "hyVals": [
-      348,
       355,
       363,
       360,
@@ -772,10 +760,10 @@
       391,
       389,
       371,
-      365
+      365,
+      357
     ],
     "jgbDates": [
-      "12-04",
       "12-07",
       "12-08",
       "12-09",
@@ -786,10 +774,10 @@
       "12-16",
       "12-17",
       "12-18",
-      "12-21"
+      "12-21",
+      "12-22"
     ],
     "jgbVals": [
-      2.78,
       2.77,
       2.72,
       2.69,
@@ -800,51 +788,52 @@
       2.61,
       2.7,
       2.73,
-      2.74
+      2.74,
+      2.75
     ]
   },
   "sectors": [
     {
       "symbol": "XLK",
       "name": "科技",
-      "price": 168.59,
+      "price": 164.74,
       "chgPct": 0.0,
-      "asOf": "2026-12-21"
+      "asOf": "2026-12-22"
     },
     {
       "symbol": "XLP",
       "name": "必需消费",
-      "price": 87.26,
+      "price": 87.96,
       "chgPct": 0.0,
-      "asOf": "2026-12-21"
+      "asOf": "2026-12-22"
     },
     {
       "symbol": "XLB",
       "name": "原材料",
-      "price": 48.85,
+      "price": 48.89,
       "chgPct": 0.0,
-      "asOf": "2026-12-21"
+      "asOf": "2026-12-22"
     },
     {
       "symbol": "XLRE",
       "name": "房地产",
-      "price": 43.94,
+      "price": 44.24,
       "chgPct": 0.0,
-      "asOf": "2026-12-21"
+      "asOf": "2026-12-22"
     },
     {
       "symbol": "XLU",
       "name": "公用事业",
-      "price": 42.84,
+      "price": 43.09,
       "chgPct": 0.0,
-      "asOf": "2026-12-21"
+      "asOf": "2026-12-22"
     },
     {
       "symbol": "GDX",
       "name": "金矿股",
-      "price": 76.47,
+      "price": 76.05,
       "chgPct": 0.0,
-      "asOf": "2026-12-21"
+      "asOf": "2026-12-22"
     }
   ]
 }
