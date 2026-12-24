@@ -537,9 +537,9 @@
       "stress_count": 2
     },
     "terbos_b4": {
-      "hyg_ief_lt_ma50": true,
-      "lqd_ief_lt_ma50": true,
-      "b4_halve_tb_long": true
+      "hyg_ief_lt_ma50": false,
+      "lqd_ief_lt_ma50": false,
+      "b4_halve_tb_long": false
     },
     "vol_gamma_diag": {
       "vix": 15.86,
@@ -548,13 +548,6 @@
       "term_inverted": false,
       "vix9d_vix_ratio": 0.815259,
       "short_gamma_spike": false
-    },
-    "calendar": {
-      "is_fomc_win": false,
-      "is_cpi_day": false,
-      "is_nfp_day": false,
-      "is_macro_event_day": false,
-      "is_tom_window": false
     }
   },
   "revision": "2026.12.23-auto",
