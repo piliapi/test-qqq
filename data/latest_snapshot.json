@@ -184,51 +184,51 @@
       "high52": 3657.75,
       "low52": 3586.57,
       "ma50": null,
-      "asOf": "2026-12-24",
+      "asOf": "2026-12-25",
       "source": "CNBC Spot (XAU=)",
       "quality": "current"
     },
     "BTC": {
-      "price": 49545.52,
-      "prev": 49181.35,
-      "chgPct": 0.74,
+      "price": 50047.61,
+      "prev": 49873.28,
+      "chgPct": 0.35,
       "high52": 97963.62,
       "low52": 40787.96,
-      "ma50": 56600.1686,
-      "asOf": "2026-12-25",
+      "ma50": 56093.0552,
+      "asOf": "2026-12-26",
       "source": "Coinbase Public (BTC-USD)",
       "quality": "current"
     },
     "USDJPY": {
-      "price": 161.89,
-      "prev": 161.7625,
-      "chgPct": 0.08,
+      "price": 161.92,
+      "prev": 161.9542,
+      "chgPct": -0.02,
       "high52": 162.0423,
       "low52": 156.8034,
-      "ma50": 159.5329,
-      "asOf": "2026-12-24",
+      "ma50": 159.6122,
+      "asOf": "2026-12-25",
       "source": "CNBC + ECB FX (JPY=)",
       "quality": "current"
     },
     "AUDUSD": {
-      "price": 0.6514,
-      "prev": 0.6496,
-      "chgPct": 0.27,
+      "price": 0.6523,
+      "prev": 0.6517,
+      "chgPct": 0.1,
       "high52": 0.7138,
       "low52": 0.6401,
-      "ma50": 0.6744,
-      "asOf": "2026-12-24",
+      "ma50": 0.6735,
+      "asOf": "2026-12-25",
       "source": "CNBC + ECB FX (AUD=)",
       "quality": "current"
     },
     "CADJPY": {
-      "price": 112.92,
-      "prev": 112.4837,
-      "chgPct": 0.39,
+      "price": 112.89,
+      "prev": 112.7522,
+      "chgPct": 0.12,
       "high52": 113.5596,
       "low52": 110.6923,
-      "ma50": 112.2588,
-      "asOf": "2026-12-24",
+      "ma50": 112.2814,
+      "asOf": "2026-12-25",
       "source": "CNBC + ECB FX (CADJPY=)",
       "quality": "current"
     },
@@ -397,8 +397,8 @@
     },
     "gldTonnes": {
       "val": 1036.93,
-      "prev": 1037.78,
-      "asOf": "2026-12-23",
+      "prev": 1036.93,
+      "asOf": "2026-12-24",
       "source": "SPDR Gold Shares Official XLSX",
       "quality": "current"
     },
@@ -465,9 +465,9 @@
       "quality": "current"
     },
     "pboc": {
-      "dr001": 1.2245,
-      "dr007": 1.2843,
-      "dr014": 1.2839,
+      "dr001": 1.2335,
+      "dr007": 1.2935,
+      "dr014": 1.2945,
       "asOf": "2026-12-25",
       "source": "CFETS 官方 JSON (DR001/DR007)",
       "quality": "current"
@@ -546,8 +546,8 @@
       "short_gamma_spike": false
     }
   },
-  "revision": "2026.12.25-auto",
-  "generatedAtIso": "2026-12-25T02:41:04.098688Z",
+  "revision": "2026.12.26-auto",
+  "generatedAtIso": "2026-12-26T02:28:51.387353Z",
   "macro_state": {
     "schema_version": "1.0.0",
     "signal_close_date": "2026-12-24",
