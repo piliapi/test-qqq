@@ -9,7 +9,7 @@
       "low52": 573.55,
       "ma50": 677.1256,
       "asOf": "2026-12-24",
-      "source": "Alpaca SIP (VOO)",
+      "source": "CNBC Quote (VOO)",
       "quality": "current"
     },
     "QQQ": {
@@ -20,7 +20,7 @@
       "low52": 553.45,
       "ma50": 671.7646,
       "asOf": "2026-12-24",
-      "source": "Alpaca SIP (QQQ)",
+      "source": "CNBC Quote (QQQ)",
       "quality": "current"
     },
     "SOXX": {
@@ -31,7 +31,7 @@
       "low52": 100.04,
       "ma50": 146.2948,
       "asOf": "2026-12-24",
-      "source": "Alpaca SIP (SOXX)",
+      "source": "CNBC Quote (SOXX)",
       "quality": "current"
     },
     "SPY": {
@@ -42,7 +42,7 @@
       "low52": 624.07,
       "ma50": 736.4476,
       "asOf": "2026-12-24",
-      "source": "Alpaca SIP (SPY)",
+      "source": "CNBC Quote (SPY)",
       "quality": "current"
     },
     "IWM": {
@@ -53,7 +53,7 @@
       "low52": 236.54,
       "ma50": 271.4234,
       "asOf": "2026-12-24",
-      "source": "Alpaca SIP (IWM)",
+      "source": "CNBC Quote (IWM)",
       "quality": "current"
     },
     "RSP": {
@@ -64,7 +64,7 @@
       "low52": 185.24,
       "ma50": 215.7186,
       "asOf": "2026-12-24",
-      "source": "Alpaca SIP (RSP)",
+      "source": "CNBC Quote (RSP)",
       "quality": "current"
     },
     "AAPL": {
@@ -75,7 +75,7 @@
       "low52": 242.57,
       "ma50": 345.584,
       "asOf": "2026-12-24",
-      "source": "Alpaca SIP (AAPL)",
+      "source": "CNBC Quote (AAPL)",
       "quality": "current"
     },
     "HYG": {
@@ -86,7 +86,7 @@
       "low52": 74.7,
       "ma50": 75.9716,
       "asOf": "2026-12-24",
-      "source": "Alpaca SIP (HYG)",
+      "source": "CNBC Quote (HYG)",
       "quality": "current"
     },
     "LQD": {
@@ -97,7 +97,7 @@
       "low52": 99.93,
       "ma50": 102.812,
       "asOf": "2026-12-24",
-      "source": "Alpaca SIP (LQD)",
+      "source": "CNBC Quote (LQD)",
       "quality": "current"
     },
     "IEF": {
@@ -108,7 +108,7 @@
       "low52": 87.72,
       "ma50": 90.51,
       "asOf": "2026-12-24",
-      "source": "Alpaca SIP (IEF)",
+      "source": "CNBC Quote (IEF)",
       "quality": "current"
     },
     "XLK": {
@@ -119,7 +119,7 @@
       "low52": 126.19,
       "ma50": 168.827,
       "asOf": "2026-12-24",
-      "source": "Alpaca SIP (XLK)",
+      "source": "CNBC Quote (XLK)",
       "quality": "current"
     },
     "XLP": {
@@ -130,7 +130,7 @@
       "low52": 74.31,
       "ma50": 89.0512,
       "asOf": "2026-12-24",
-      "source": "Alpaca SIP (XLP)",
+      "source": "CNBC Quote (XLP)",
       "quality": "current"
     },
     "VIX": {
@@ -262,7 +262,7 @@
       "low52": 44.33,
       "ma50": 50.6832,
       "asOf": "2026-12-24",
-      "source": "Alpaca SIP (XLB)",
+      "source": "CNBC Quote (XLB)",
       "quality": "current"
     },
     "XLRE": {
@@ -273,7 +273,7 @@
       "low52": 38.59,
       "ma50": 43.2014,
       "asOf": "2026-12-24",
-      "source": "Alpaca SIP (XLRE)",
+      "source": "CNBC Quote (XLRE)",
       "quality": "current"
     },
     "XLU": {
@@ -284,7 +284,7 @@
       "low52": 38.71,
       "ma50": 42.8388,
       "asOf": "2026-12-24",
-      "source": "Alpaca SIP (XLU)",
+      "source": "CNBC Quote (XLU)",
       "quality": "current"
     },
     "GDX": {
@@ -295,7 +295,7 @@
       "low52": 67.22,
       "ma50": 79.4172,
       "asOf": "2026-12-24",
-      "source": "Alpaca SIP (GDX)",
+      "source": "CNBC Quote (GDX)",
       "quality": "current"
     },
     "GLD": {
@@ -306,7 +306,7 @@
       "low52": 313.96,
       "ma50": 351.6676,
       "asOf": "2026-12-24",
-      "source": "Alpaca SIP (GLD)",
+      "source": "CNBC Quote (GLD)",
       "quality": "current"
     }
   },
@@ -461,7 +461,7 @@
       "val": 332.44,
       "prev": 331.31,
       "asOf": "2026-12-24",
-      "source": "Alpaca SIP (GLD)",
+      "source": "CNBC Quote (GLD)",
       "quality": "current"
     },
     "pboc": {
@@ -534,7 +534,7 @@
     },
     "terbos_b4": {
       "hyg_ief_lt_ma50": false,
-      "lqd_ief_lt_ma50": true,
+      "lqd_ief_lt_ma50": false,
       "b4_halve_tb_long": false
     },
     "vol_gamma_diag": {
