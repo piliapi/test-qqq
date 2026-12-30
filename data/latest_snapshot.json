@@ -134,13 +134,13 @@
       "quality": "current"
     },
     "VIX": {
-      "price": 15.43,
-      "prev": 14.82,
-      "chgPct": 4.12,
+      "price": 15.55,
+      "prev": 15.43,
+      "chgPct": 0.78,
       "high52": 40.03,
-      "low52": 13.38,
-      "ma50": 21.2624,
-      "asOf": "2026-12-28",
+      "low52": 13.52,
+      "ma50": 21.2046,
+      "asOf": "2026-12-29",
       "source": "CBOE Official CSV (VIX)",
       "quality": "current"
     },
@@ -167,68 +167,68 @@
       "quality": "current"
     },
     "DXY": {
-      "price": 106.772,
-      "prev": 106.3612,
-      "chgPct": 0.39,
-      "high52": 106.772,
+      "price": 106.792,
+      "prev": 106.5047,
+      "chgPct": 0.27,
+      "high52": 106.792,
       "low52": 100.2299,
-      "ma50": 103.8537,
-      "asOf": "2026-12-29",
+      "ma50": 103.9474,
+      "asOf": "2026-12-30",
       "source": "CNBC + ECB FX (.DXY)",
       "quality": "current"
     },
     "XAU": {
-      "price": 3545.5,
+      "price": 3565.0,
       "prev": 3541.45,
-      "chgPct": 0.11,
+      "chgPct": 0.66,
       "high52": 3657.75,
       "low52": 3541.45,
       "ma50": null,
-      "asOf": "2026-12-29",
+      "asOf": "2026-12-30",
       "source": "CNBC Spot (XAU=)",
       "quality": "current"
     },
     "BTC": {
-      "price": 48052.993,
-      "prev": 48967.576,
-      "chgPct": -1.87,
+      "price": 48646.2225,
+      "prev": 48028.665,
+      "chgPct": 1.29,
       "high52": 97956.175,
       "low52": 40834.23,
-      "ma50": 54489.9517,
-      "asOf": "2026-12-29",
+      "ma50": 53988.4293,
+      "asOf": "2026-12-30",
       "source": "Alpaca Crypto (BTC/USD)",
       "quality": "current"
     },
     "USDJPY": {
-      "price": 162.72,
-      "prev": 162.5738,
-      "chgPct": 0.09,
+      "price": 162.53,
+      "prev": 162.7931,
+      "chgPct": -0.16,
       "high52": 162.7931,
       "low52": 156.8034,
-      "ma50": 159.7148,
-      "asOf": "2026-12-29",
+      "ma50": 159.8043,
+      "asOf": "2026-12-30",
       "source": "CNBC + ECB FX (JPY=)",
       "quality": "current"
     },
     "AUDUSD": {
-      "price": 0.6495,
-      "prev": 0.6501,
-      "chgPct": -0.09,
+      "price": 0.649,
+      "prev": 0.6507,
+      "chgPct": -0.26,
       "high52": 0.7138,
       "low52": 0.6401,
-      "ma50": 0.6725,
-      "asOf": "2026-12-29",
+      "ma50": 0.6715,
+      "asOf": "2026-12-30",
       "source": "CNBC + ECB FX (AUD=)",
       "quality": "current"
     },
     "CADJPY": {
-      "price": 112.92,
-      "prev": 113.2955,
-      "chgPct": -0.33,
+      "price": 112.68,
+      "prev": 113.1781,
+      "chgPct": -0.44,
       "high52": 113.5596,
       "low52": 110.6923,
-      "ma50": 112.2991,
-      "asOf": "2026-12-29",
+      "ma50": 112.3071,
+      "asOf": "2026-12-30",
       "source": "CNBC + ECB FX (CADJPY=)",
       "quality": "current"
     },
@@ -385,7 +385,7 @@
     "netLiq": {
       "val": 5.86,
       "asOf": "2026-12-29",
-      "source": "FRED (WALCL - WTREGEN - RRPONTSYD)",
+      "source": "FRED PIT (WALCL - WTREGEN - RRPONTSYD)",
       "quality": "current"
     },
     "rrp": {
@@ -396,9 +396,9 @@
       "quality": "current"
     },
     "gldTonnes": {
-      "val": 1036.36,
-      "prev": 1036.93,
-      "asOf": "2026-12-28",
+      "val": 1035.5,
+      "prev": 1036.36,
+      "asOf": "2026-12-29",
       "source": "SPDR Gold Shares Official XLSX",
       "quality": "current"
     },
@@ -450,10 +450,10 @@
     },
     "jgb10Dec1": 2.77,
     "cnnFg": {
-      "val": 49.17,
-      "prev": 52.29,
+      "val": 49.14,
+      "prev": 49.17,
       "label": "Neutral",
-      "asOf": "2026-12-29",
+      "asOf": "2026-12-30",
       "source": "CNN Fear & Greed JSON",
       "quality": "current"
     },
@@ -465,10 +465,10 @@
       "quality": "current"
     },
     "pboc": {
-      "dr001": 1.2487,
-      "dr007": 1.356,
-      "dr014": 1.3564,
-      "asOf": "2026-12-29",
+      "dr001": 1.2468,
+      "dr007": 1.3794,
+      "dr014": 1.3715,
+      "asOf": "2026-12-30",
       "source": "CFETS 官方 JSON (DR001/DR007)",
       "quality": "current"
     },
@@ -483,10 +483,10 @@
       "quality": "current"
     },
     "cboePcr": {
-      "equity": 0.62,
-      "total": 0.85,
-      "indexOpt": 0.95,
-      "asOf": "2026-12-28",
+      "equity": 0.6,
+      "total": 0.83,
+      "indexOpt": 0.94,
+      "asOf": "2026-12-29",
       "source": "Cboe Official Daily JSON",
       "quality": "current"
     },
@@ -498,10 +498,10 @@
       "quality": "current"
     },
     "buffett": {
-      "val": 224.3,
-      "marketCapT": 74.16,
+      "val": 223.1,
+      "marketCapT": 73.77,
       "gdpT": 33.07,
-      "asOf": "2026-12-24",
+      "asOf": "2026-12-29",
       "source": "Wilshire 5000 (^W5000) / FRED GDP",
       "quality": "current"
     },
@@ -527,10 +527,14 @@
     }
   },
   "gating": {
-    "l_credit_proxy": {
-      "hyg_lt_ma50": false,
+    "schema_version": "1.0.0",
+    "signal_close_date": "2026-12-29",
+    "effective_intraday_date": "2026-12-30",
+    "l_a1b_credit": {
+      "hyg_lt_ma50": true,
       "hyg_ief_lt_ma50": false,
-      "credit_pillar_proxy_on": false
+      "v4_a1b_credit": false,
+      "stress_count": 0
     },
     "terbos_b4": {
       "hyg_ief_lt_ma50": false,
@@ -538,16 +542,23 @@
       "b4_halve_tb_long": false
     },
     "vol_gamma_diag": {
-      "vix": 15.43,
-      "vix_expected_daily_move_pct": 0.9644,
-      "vix3m": 18.45,
+      "vix": 15.59,
+      "vix3m": 18.42,
+      "vix_expected_daily_move_pct": 0.974375,
       "term_inverted": false,
-      "vix9d_vix_ratio": 0.8477,
+      "vix9d_vix_ratio": 0.844772,
       "short_gamma_spike": false
+    },
+    "calendar": {
+      "is_fomc_win": false,
+      "is_cpi_day": false,
+      "is_nfp_day": false,
+      "is_macro_event_day": false,
+      "is_tom_window": false
     }
   },
   "revision": "2026.12.30-auto",
-  "generatedAtIso": "2026-12-29T23:29:32.711027Z",
+  "generatedAtIso": "2026-12-30T06:14:56.876015Z",
   "macro_state": {
     "schema_version": "1.0.0",
     "signal_close_date": "2026-12-29",
@@ -565,7 +576,7 @@
       "vix3m": 18.42,
       "vix9d": 13.17,
       "vix1d": 10.78,
-      "move": 89.145699,
+      "move": 89.14,
       "vix_expected_daily_move_pct": 0.974375,
       "vix_median252": 17.485,
       "vix_le_median252": true,
@@ -643,7 +654,7 @@
       "expires_at": "2026-12-31"
     }
   },
-  "macroStateSyncedAtIso": "2026-12-29T23:29:02.015877Z",
+  "macroStateSyncedAtIso": "2026-12-30T06:15:15.832595Z",
   "series": {
     "yieldDates": [
       "2026-12-10",
