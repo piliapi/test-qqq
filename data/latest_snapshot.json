@@ -548,13 +548,6 @@
       "term_inverted": false,
       "vix9d_vix_ratio": 0.870463,
       "short_gamma_spike": false
-    },
-    "calendar": {
-      "is_fomc_win": false,
-      "is_cpi_day": false,
-      "is_nfp_day": false,
-      "is_macro_event_day": false,
-      "is_tom_window": true
     }
   },
   "revision": "2027.01.01-auto",
