@@ -145,13 +145,13 @@
       "quality": "current"
     },
     "VIX9D": {
-      "price": 14.8,
-      "prev": 13.08,
-      "chgPct": 13.15,
+      "price": 15.28,
+      "prev": 14.8,
+      "chgPct": 3.24,
       "high52": 46.21,
       "low52": 8.99,
-      "ma50": 20.8464,
-      "asOf": "2026-12-30",
+      "ma50": 20.8266,
+      "asOf": "2026-12-31",
       "source": "CBOE Official CSV (VIX9D)",
       "quality": "current"
     },
@@ -167,12 +167,12 @@
       "quality": "current"
     },
     "DXY": {
-      "price": 107.459,
+      "price": 107.44,
       "prev": 107.0136,
-      "chgPct": 0.42,
+      "chgPct": 0.4,
       "high52": 107.459,
       "low52": 100.2299,
-      "ma50": 104.0679,
+      "ma50": 104.0675,
       "asOf": "2026-12-31",
       "source": "CNBC + ECB FX (.DXY)",
       "quality": "current"
@@ -189,12 +189,12 @@
       "quality": "current"
     },
     "BTC": {
-      "price": 49375.524,
+      "price": 49242.874,
       "prev": 49949.237,
-      "chgPct": -1.15,
+      "chgPct": -1.41,
       "high52": 97956.175,
       "low52": 40834.23,
-      "ma50": 53523.4125,
+      "ma50": 53520.7595,
       "asOf": "2026-12-31",
       "source": "Alpaca Crypto (BTC/USD)",
       "quality": "current"
@@ -233,24 +233,24 @@
       "quality": "current"
     },
     "VIX3M": {
-      "price": 19.12,
-      "prev": 18.45,
-      "chgPct": 3.63,
+      "price": 19.8,
+      "prev": 19.12,
+      "chgPct": 3.56,
       "high52": 33.31,
       "low52": 17.21,
-      "ma50": 21.9686,
-      "asOf": "2026-12-30",
+      "ma50": 21.9848,
+      "asOf": "2026-12-31",
       "source": "CBOE Official CSV (VIX3M)",
       "quality": "current"
     },
     "VIX1D": {
-      "price": 14.69,
-      "prev": 10.46,
-      "chgPct": 40.44,
+      "price": 17.07,
+      "prev": 14.69,
+      "chgPct": 16.2,
       "high52": 60.03,
       "low52": 5.4,
-      "ma50": 19.4986,
-      "asOf": "2026-12-30",
+      "ma50": 19.616,
+      "asOf": "2026-12-31",
       "source": "CBOE Official CSV (VIX1D)",
       "quality": "current"
     },
@@ -548,10 +548,17 @@
       "term_inverted": false,
       "vix9d_vix_ratio": 0.870463,
       "short_gamma_spike": false
+    },
+    "calendar": {
+      "is_fomc_win": false,
+      "is_cpi_day": false,
+      "is_nfp_day": false,
+      "is_macro_event_day": false,
+      "is_tom_window": true
     }
   },
   "revision": "2027.01.01-auto",
-  "generatedAtIso": "2026-12-31T22:04:19.907996Z",
+  "generatedAtIso": "2026-12-31T23:49:00.622981Z",
   "macro_state": {
     "schema_version": "1.0.0",
     "signal_close_date": "2026-12-31",
@@ -648,7 +655,7 @@
       "expires_at": "2027-01-04"
     }
   },
-  "macroStateSyncedAtIso": "2026-12-31T22:04:40.660369Z",
+  "macroStateSyncedAtIso": "2026-12-31T23:49:20.671461Z",
   "series": {
     "yieldDates": [
       "2026-12-14",
