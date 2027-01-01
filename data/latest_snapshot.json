@@ -9,7 +9,7 @@
       "low52": 573.55,
       "ma50": 674.688,
       "asOf": "2026-12-31",
-      "source": "Alpaca SIP (VOO)",
+      "source": "CNBC Quote (VOO)",
       "quality": "current"
     },
     "QQQ": {
@@ -20,7 +20,7 @@
       "low52": 553.45,
       "ma50": 668.0998,
       "asOf": "2026-12-31",
-      "source": "Alpaca SIP (QQQ)",
+      "source": "CNBC Quote (QQQ)",
       "quality": "current"
     },
     "SOXX": {
@@ -31,7 +31,7 @@
       "low52": 100.04,
       "ma50": 144.0366,
       "asOf": "2026-12-31",
-      "source": "Alpaca SIP (SOXX)",
+      "source": "CNBC Quote (SOXX)",
       "quality": "current"
     },
     "SPY": {
@@ -42,7 +42,7 @@
       "low52": 624.07,
       "ma50": 733.7932,
       "asOf": "2026-12-31",
-      "source": "Alpaca SIP (SPY)",
+      "source": "CNBC Quote (SPY)",
       "quality": "current"
     },
     "IWM": {
@@ -53,7 +53,7 @@
       "low52": 236.54,
       "ma50": 270.7836,
       "asOf": "2026-12-31",
-      "source": "Alpaca SIP (IWM)",
+      "source": "CNBC Quote (IWM)",
       "quality": "current"
     },
     "RSP": {
@@ -64,7 +64,7 @@
       "low52": 185.24,
       "ma50": 215.892,
       "asOf": "2026-12-31",
-      "source": "Alpaca SIP (RSP)",
+      "source": "CNBC Quote (RSP)",
       "quality": "current"
     },
     "AAPL": {
@@ -75,7 +75,7 @@
       "low52": 242.57,
       "ma50": 345.5362,
       "asOf": "2026-12-31",
-      "source": "Alpaca SIP (AAPL)",
+      "source": "CNBC Quote (AAPL)",
       "quality": "current"
     },
     "HYG": {
@@ -86,7 +86,7 @@
       "low52": 74.7,
       "ma50": 76.0002,
       "asOf": "2026-12-31",
-      "source": "Alpaca SIP (HYG)",
+      "source": "CNBC Quote (HYG)",
       "quality": "current"
     },
     "LQD": {
@@ -97,7 +97,7 @@
       "low52": 99.93,
       "ma50": 102.8538,
       "asOf": "2026-12-31",
-      "source": "Alpaca SIP (LQD)",
+      "source": "CNBC Quote (LQD)",
       "quality": "current"
     },
     "IEF": {
@@ -108,7 +108,7 @@
       "low52": 87.72,
       "ma50": 90.5906,
       "asOf": "2026-12-31",
-      "source": "Alpaca SIP (IEF)",
+      "source": "CNBC Quote (IEF)",
       "quality": "current"
     },
     "XLK": {
@@ -119,7 +119,7 @@
       "low52": 126.19,
       "ma50": 167.206,
       "asOf": "2026-12-31",
-      "source": "Alpaca SIP (XLK)",
+      "source": "CNBC Quote (XLK)",
       "quality": "current"
     },
     "XLP": {
@@ -130,17 +130,17 @@
       "low52": 74.31,
       "ma50": 89.2262,
       "asOf": "2026-12-31",
-      "source": "Alpaca SIP (XLP)",
+      "source": "CNBC Quote (XLP)",
       "quality": "current"
     },
     "VIX": {
-      "price": 16.82,
-      "prev": 15.55,
-      "chgPct": 8.17,
+      "price": 17.69,
+      "prev": 16.82,
+      "chgPct": 5.17,
       "high52": 40.03,
       "low52": 13.8,
-      "ma50": 21.1948,
-      "asOf": "2026-12-30",
+      "ma50": 21.215,
+      "asOf": "2026-12-31",
       "source": "CBOE Official CSV (VIX)",
       "quality": "current"
     },
@@ -178,9 +178,9 @@
       "quality": "current"
     },
     "XAU": {
-      "price": 3577.33,
+      "price": 3578.29,
       "prev": 3577.79,
-      "chgPct": -0.01,
+      "chgPct": 0.01,
       "high52": 3657.75,
       "low52": 3523.18,
       "ma50": null,
@@ -189,14 +189,14 @@
       "quality": "current"
     },
     "BTC": {
-      "price": 49242.874,
-      "prev": 49949.237,
-      "chgPct": -1.41,
-      "high52": 97956.175,
-      "low52": 40834.23,
-      "ma50": 53520.7595,
-      "asOf": "2026-12-31",
-      "source": "Alpaca Crypto (BTC/USD)",
+      "price": 49248.49,
+      "prev": 49315.76,
+      "chgPct": -0.14,
+      "high52": 95600.0,
+      "low52": 40787.96,
+      "ma50": 53078.0484,
+      "asOf": "2027-01-01",
+      "source": "Coinbase Public (BTC-USD)",
       "quality": "current"
     },
     "USDJPY": {
@@ -262,7 +262,7 @@
       "low52": 44.33,
       "ma50": 50.6014,
       "asOf": "2026-12-31",
-      "source": "Alpaca SIP (XLB)",
+      "source": "CNBC Quote (XLB)",
       "quality": "current"
     },
     "XLRE": {
@@ -273,7 +273,7 @@
       "low52": 38.59,
       "ma50": 43.4306,
       "asOf": "2026-12-31",
-      "source": "Alpaca SIP (XLRE)",
+      "source": "CNBC Quote (XLRE)",
       "quality": "current"
     },
     "XLU": {
@@ -284,7 +284,7 @@
       "low52": 38.71,
       "ma50": 42.9808,
       "asOf": "2026-12-31",
-      "source": "Alpaca SIP (XLU)",
+      "source": "CNBC Quote (XLU)",
       "quality": "current"
     },
     "GDX": {
@@ -295,7 +295,7 @@
       "low52": 67.22,
       "ma50": 78.565,
       "asOf": "2026-12-31",
-      "source": "Alpaca SIP (GDX)",
+      "source": "CNBC Quote (GDX)",
       "quality": "current"
     },
     "GLD": {
@@ -306,7 +306,7 @@
       "low52": 313.96,
       "ma50": 347.2738,
       "asOf": "2026-12-31",
-      "source": "Alpaca SIP (GLD)",
+      "source": "CNBC Quote (GLD)",
       "quality": "current"
     }
   },
@@ -383,9 +383,9 @@
       "quality": "current"
     },
     "netLiq": {
-      "val": 5.86,
+      "val": 5.83,
       "asOf": "2026-12-31",
-      "source": "FRED PIT (WALCL - WTREGEN - RRPONTSYD)",
+      "source": "FRED (WALCL - WTREGEN - RRPONTSYD)",
       "quality": "current"
     },
     "rrp": {
@@ -397,8 +397,8 @@
     },
     "gldTonnes": {
       "val": 1034.36,
-      "prev": 1035.5,
-      "asOf": "2026-12-30",
+      "prev": 1034.36,
+      "asOf": "2026-12-31",
       "source": "SPDR Gold Shares Official XLSX",
       "quality": "current"
     },
@@ -461,7 +461,7 @@
       "val": 326.88,
       "prev": 322.23,
       "asOf": "2026-12-31",
-      "source": "Alpaca SIP (GLD)",
+      "source": "CNBC Quote (GLD)",
       "quality": "current"
     },
     "pboc": {
@@ -483,10 +483,10 @@
       "quality": "current"
     },
     "cboePcr": {
-      "equity": 0.63,
-      "total": 0.98,
-      "indexOpt": 1.08,
-      "asOf": "2026-12-30",
+      "equity": 0.55,
+      "total": 0.95,
+      "indexOpt": 1.15,
+      "asOf": "2026-12-31",
       "source": "Cboe Official Daily JSON",
       "quality": "current"
     },
@@ -498,10 +498,10 @@
       "quality": "current"
     },
     "buffett": {
-      "val": 221.2,
-      "marketCapT": 73.15,
+      "val": 219.3,
+      "marketCapT": 72.5,
       "gdpT": 33.07,
-      "asOf": "2026-12-30",
+      "asOf": "2026-12-31",
       "source": "Wilshire 5000 (^W5000) / FRED GDP",
       "quality": "current"
     },
@@ -527,38 +527,27 @@
     }
   },
   "gating": {
-    "schema_version": "1.0.0",
-    "signal_close_date": "2026-12-31",
-    "effective_intraday_date": "2027-01-04",
-    "l_a1b_credit": {
-      "hyg_lt_ma50": true,
+    "l_credit_proxy": {
+      "hyg_lt_ma50": false,
       "hyg_ief_lt_ma50": false,
-      "v4_a1b_credit": false,
-      "stress_count": 1
+      "credit_pillar_proxy_on": false
     },
     "terbos_b4": {
       "hyg_ief_lt_ma50": false,
-      "lqd_ief_lt_ma50": true,
+      "lqd_ief_lt_ma50": false,
       "b4_halve_tb_long": false
     },
     "vol_gamma_diag": {
-      "vix": 17.91,
-      "vix3m": 19.91,
-      "vix_expected_daily_move_pct": 1.119375,
+      "vix": 17.69,
+      "vix_expected_daily_move_pct": 1.1056,
+      "vix3m": 19.8,
       "term_inverted": false,
-      "vix9d_vix_ratio": 0.870463,
+      "vix9d_vix_ratio": 0.8638,
       "short_gamma_spike": false
-    },
-    "calendar": {
-      "is_fomc_win": false,
-      "is_cpi_day": false,
-      "is_nfp_day": false,
-      "is_macro_event_day": false,
-      "is_tom_window": true
     }
   },
   "revision": "2027.01.01-auto",
-  "generatedAtIso": "2026-12-31T23:49:00.622981Z",
+  "generatedAtIso": "2027-01-01T02:57:49.826845Z",
   "macro_state": {
     "schema_version": "1.0.0",
     "signal_close_date": "2026-12-31",
