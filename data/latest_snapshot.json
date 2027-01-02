@@ -178,9 +178,9 @@
       "quality": "current"
     },
     "XAU": {
-      "price": 3578.29,
+      "price": 3577.45,
       "prev": 3577.45,
-      "chgPct": 0.02,
+      "chgPct": 0.0,
       "high52": 3657.75,
       "low52": 3523.18,
       "ma50": null,
@@ -189,14 +189,14 @@
       "quality": "current"
     },
     "BTC": {
-      "price": 47257.17,
-      "prev": 49316.7,
-      "chgPct": -4.18,
-      "high52": 97956.175,
-      "low52": 40834.23,
-      "ma50": 53039.9259,
-      "asOf": "2027-01-01",
-      "source": "Alpaca Crypto (BTC/USD)",
+      "price": 47235.92,
+      "prev": 47320.01,
+      "chgPct": -0.18,
+      "high52": 95485.0,
+      "low52": 40787.96,
+      "ma50": 52619.4664,
+      "asOf": "2027-01-02",
+      "source": "Coinbase Public (BTC-USD)",
       "quality": "current"
     },
     "USDJPY": {
@@ -547,7 +547,7 @@
     }
   },
   "revision": "2027.01.02-auto",
-  "generatedAtIso": "2027-01-01T23:18:16.338136Z",
+  "generatedAtIso": "2027-01-02T02:46:47.450530Z",
   "macro_state": {
     "schema_version": "1.0.0",
     "signal_close_date": "2026-12-31",
